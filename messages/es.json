@@ -21,6 +21,7 @@
     "segments": {
       "members": "Miembros",
       "calendar": "Calendario",
+      "templates": "Plantillas semanales",
       "plans": "Planes",
       "subscriptions": "Suscripciones",
       "billing": "Facturación",
@@ -503,6 +504,7 @@
   "calendar": {
     "title": "Calendario",
     "subtitle": "Clases y horarios de la semana",
+    "restrictedTo": "Solo para: {plans}",
     "newClass": "Nueva clase",
     "today": "Hoy",
     "views": { "month": "Mes", "week": "Semana", "day": "Día", "agenda": "Agenda" },
@@ -514,6 +516,7 @@
     },
     "schedulePanel": {
       "delete": "Eliminar",
+      "edit": "Editar",
       "reactivate": "Reactivar clase",
       "cancelClass": "Cancelar clase",
       "cancelled": "Cancelada",
@@ -528,7 +531,9 @@
       "deleteClass": "Eliminar clase",
       "deleteClassDescription": "Se eliminará la clase y las reservas asociadas. Esta acción no se puede deshacer.",
       "deleted": "Clase eliminada",
-      "deleteFailed": "No se pudo eliminar"
+      "deleteFailed": "No se pudo eliminar",
+      "allowedPlans": "Planes admitidos",
+      "openToEveryone": "Abierta a todo el mundo"
     },
     "scheduleForm": {
       "dayInitials": { "0": "D", "1": "L", "2": "M", "3": "X", "4": "J", "5": "V", "6": "S" },
@@ -557,7 +562,49 @@
       "daysOfWeek": "Días de la semana",
       "date": "Fecha",
       "created": "Clase creada",
-      "createFailed": "No se pudo crear la clase"
+      "createFailed": "No se pudo crear la clase",
+      "editTitle": "Editar clase",
+      "editSubtitle": "Los datos de fecha y hora no cambian aquí",
+      "saveChanges": "Guardar cambios",
+      "saving": "Guardando…",
+      "updated": "Clase actualizada",
+      "updateFailed": "No se pudo actualizar la clase",
+      "allowedPlans": "Planes admitidos",
+      "allowedPlansHint": "Déjalo vacío para que la clase esté abierta a todo el mundo.",
+      "allowedPlansSeriesHint": "Déjalo vacío para que la serie esté abierta a todo el mundo. La restricción se guarda en la plantilla y se aplica a cada clase que genere.",
+      "allowedPlansPlaceholder": "Sin restricción",
+      "newTemplate": "Nueva plantilla semanal",
+      "createTemplate": "Crear plantilla"
+    },
+    "templates": {
+      "title": "Plantillas semanales",
+      "subtitle": "Clases que se repiten cada semana. Editar una plantilla reescribe sus clases futuras.",
+      "newTemplate": "Nueva plantilla",
+      "emptyTable": "Todavía no hay plantillas semanales",
+      "openToEveryone": "Abierta a todo el mundo",
+      "deleted": "Plantilla eliminada",
+      "deleteFailed": "No se pudo eliminar la plantilla",
+      "editTemplate": "Editar plantilla",
+      "deleteTemplate": "Eliminar plantilla",
+      "deleteTemplateDescription": "Se dejará de generar «{title}» cada semana. Sus clases futuras con inscritos se cancelan y las demás se eliminan; las clases ya pasadas se conservan. Esta acción no se puede deshacer.",
+      "delete": "Eliminar",
+      "columns": {
+        "template": "Plantilla",
+        "days": "Días",
+        "hours": "Horario",
+        "trainer": "Entrenador",
+        "spots": "Plazas",
+        "allowedPlans": "Planes admitidos"
+      },
+      "form": {
+        "editTitle": "Editar plantilla semanal",
+        "editSubtitle": "Se aplica a las clases futuras, no a las ya pasadas",
+        "overwriteWarning": "Al guardar se reescriben todas las clases futuras de esta plantilla: título, horario, aforo, entrenador y planes admitidos. Las clases ya pasadas no se tocan.",
+        "daysHint": "Quitar un día cancela o elimina sus clases futuras; añadir uno empieza a generarlas.",
+        "allowedPlansHint": "Déjalo vacío para que las clases de esta plantilla estén abiertas a todo el mundo. El cambio se aplica también a las clases futuras ya generadas.",
+        "updated": "Plantilla actualizada",
+        "updateFailed": "No se pudo actualizar la plantilla"
+      }
     }
   },
   "polls": {
@@ -691,11 +738,14 @@
     "intervals": { "day": "diario", "week": "semanal", "month": "mensual", "year": "anual" },
     "columns": { "plan": "Plan", "price": "Precio", "trial": "Prueba", "status": "Estado" },
     "trialDays": "{count} días",
+    "sessionPackBadge": "Bono · {count, plural, one {# sesión} other {# sesiones}}",
     "statusLabels": { "active": "Activo", "archived": "Archivado", "inactive": "Inactivo" },
     "archivePlan": "Archivar plan",
     "emptyTable": "Aún no hay planes creados",
     "totalLabel": "{count} planes",
     "archiveConfirmDescription": "El plan \"{name}\" dejará de estar disponible para nuevas suscripciones. Las existentes no se ven afectadas.",
+    "archiveConfirmRequiredBySchedules": "{count, plural, one {# horario exige este plan y lo seguirá exigiendo} other {# horarios exigen este plan y lo seguirán exigiendo}}: quedarán cerrados de hecho, salvo para quien ya tenga una suscripción viva. La restricción no se retira sola.",
+    "archiveConfirmRequirementUnavailable": "No se ha podido comprobar cuántos horarios exigen este plan. Si archivas ahora, los que lo exijan lo seguirán exigiendo.",
     "archive": "Archivar",
     "archived": "Plan archivado",
     "archiveFailed": "No se pudo archivar",
@@ -715,6 +765,9 @@
       "interval": "Intervalo",
       "trialDays": "Días de prueba",
       "optional": "Opcional",
+      "sessionCount": "Nº de sesiones",
+      "sessionCountHint": "Vacío = sesiones ilimitadas durante el periodo",
+      "sessionCountPackHint": "Bono: no admite días de prueba y no se renueva automáticamente",
       "features": "Características",
       "addFeature": "Añadir característica",
       "maxUsers": "Máximo de usuarios",
@@ -754,7 +807,11 @@
       "updated": "Plan actualizado",
       "updateFailed": "No se pudo actualizar",
       "created": "Plan creado",
-      "createFailed": "No se pudo crear"
+      "createFailed": "No se pudo crear",
+      "errors": {
+        "sessionCountPositive": "El nº de sesiones debe ser un entero mayor que 0 (o vacío para ilimitado)",
+        "sessionPackNoTrial": "Un bono no puede tener días de prueba"
+      }
     }
   },
   "promotions": {
