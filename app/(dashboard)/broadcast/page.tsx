@@ -1,7 +1,7 @@
 "use client";
 import { Iconify } from "@/components/iconify";
 
-import { useMutation, useQuery } from "@apollo/client";
+import { useApolloClient, useMutation, useQuery } from "@apollo/client";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import Grid from "@mui/material/Grid";
@@ -147,6 +147,49 @@ export default function BroadcastPage() {
     });
   };
 
+  // Recorre todas las páginas del servidor con los filtros actuales y añade
+  // a todos a la selección. Para en la primera página vacía (no en < 50) para
+  // no depender de que el back devuelva páginas completas.
+  const client = useApolloClient();
+  const [selectingAll, setSelectingAll] = useState(false);
+  const MAX_SERVER_PAGES = 200; // tope de seguridad: 10.000 usuarios
+
+  const selectAllMatching = async () => {
+    setSelectingAll(true);
+    try {
+      const all: User[] = [];
+      for (let page = 0; page < MAX_SERVER_PAGES; page++) {
+        const { data: pageData } = await client.query<{ getUsers: { users: User[] | null } }>({
+          query: GET_USERS,
+          variables: {
+            query: query || undefined,
+            page,
+            roleFilter: role ? [role] : undefined,
+            stateFilter: state || undefined,
+          },
+          fetchPolicy: "network-only",
+        });
+        const pageUsers = pageData?.getUsers?.users ?? [];
+        if (pageUsers.length === 0) break;
+        all.push(...pageUsers);
+      }
+      setSelectedIds((current) => {
+        const next = new Set(current);
+        all.forEach((user) => next.add(user.id));
+        return next;
+      });
+      setSelectedUsers((current) => {
+        const next = new Map(current);
+        all.forEach((user) => next.set(user.id, user));
+        return next;
+      });
+    } catch {
+      toast(t("selectAllFailed"), "error");
+    } finally {
+      setSelectingAll(false);
+    }
+  };
+
   const clearSelection = () => {
     setSelectedIds(new Set());
     setSelectedUsers(new Map());
@@ -288,11 +331,23 @@ export default function BroadcastPage() {
                     {selectedIds.size}
                   </Typography>
                 </Stack>
-                {selectedIds.size > 0 ? (
-                  <Link component="button" type="button" onClick={clearSelection} variant="caption" sx={{ mt: 0.5, color: "text.disabled" }}>
-                    {t("clearSelection")}
+                <Stack direction="row" spacing={1.5} sx={{ mt: 0.5 }}>
+                  <Link
+                    component="button"
+                    type="button"
+                    onClick={selectAllMatching}
+                    disabled={selectingAll}
+                    variant="caption"
+                  >
+                    {selectingAll ? t("selectingAll") : t("selectAllMatching")}
                   </Link>
-                ) : (
+                  {selectedIds.size > 0 ? (
+                    <Link component="button" type="button" onClick={clearSelection} variant="caption" sx={{ color: "text.disabled" }}>
+                      {t("clearSelection")}
+                    </Link>
+                  ) : null}
+                </Stack>
+                {selectedIds.size > 0 ? null : (
                   <Typography variant="caption" sx={{ mt: 0.5, color: "text.disabled", display: "block" }}>
                     {t("selectHint")}
                   </Typography>

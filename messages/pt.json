@@ -503,6 +503,9 @@
     "selectedRecipients": "Destinatários selecionados",
     "clearSelection": "Limpar seleção",
     "selectHint": "Selecione membros na tabela à direita",
+    "selectAllMatching": "Selecionar todos",
+    "selectingAll": "Selecionando…",
+    "selectAllFailed": "Não foi possível carregar todos os membros",
     "send": "Enviar notificação",
     "types": {
       "info": "Informação",
