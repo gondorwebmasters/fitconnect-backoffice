@@ -479,6 +479,9 @@
     "selectedRecipients": "Destinatarios seleccionados",
     "clearSelection": "Limpiar selección",
     "selectHint": "Selecciona miembros en la tabla de la derecha",
+    "selectAllMatching": "Seleccionar todos",
+    "selectingAll": "Seleccionando…",
+    "selectAllFailed": "No se pudieron cargar todos los miembros",
     "send": "Enviar notificación",
     "types": {
       "info": "Información",
