@@ -24,6 +24,30 @@ import { PageShell } from "@/components/ui/sticky-header";
 import { useToast } from "@/components/ui/toast";
 import { fullName } from "@/lib/format";
 import { SEND_NOTIFICATION } from "@/lib/graphql/broadcast";
+
+/**
+ * Límites del formulario, en caracteres visibles (un emoji, aunque sea
+ * compuesto como 👨‍👩‍👧, cuenta 1). El servidor admite hasta 80 / 1000.
+ */
+const TITLE_MAX = 80;
+const BODY_MAX = 400;
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const countChars = (text: string): number => [...graphemes.segment(text)].length;
+const clampChars = (text: string, max: number): string => {
+  const parts = [...graphemes.segment(text)];
+  return parts.length <= max ? text : parts.slice(0, max).map((part) => part.segment).join("");
+};
+
+/** Contador «n / máx» bajo el campo; se marca en rojo al llegar al tope. */
+const counterProps = (length: number, max: number) => ({
+  helperText: `${length} / ${max}`,
+  slotProps: {
+    formHelperText: {
+      sx: { textAlign: "right", mx: 0, color: length >= max ? "error.main" : "text.secondary" },
+    },
+  },
+});
 import type { User } from "@/lib/graphql/types";
 import { GET_USERS } from "@/lib/graphql/users";
 
@@ -206,19 +230,26 @@ export default function BroadcastPage() {
 
   const canSend = title.trim().length > 0 && body.trim().length > 0 && selectedIds.size > 0;
 
-  const handleSend = async () => {
-    const { data: result } = await sendNotification({
-      variables: {
-        notification: {
-          title: title.trim(),
-          body: body.trim(),
-          forAll: false,
-          userIds: [...selectedIds],
-          type,
-          categoryIdentifier: category || undefined,
+  const handleSend = async (): Promise<void> => {
+    let result: { sendNotification?: { success?: boolean; message?: string } } | null | undefined;
+    try {
+      ({ data: result } = await sendNotification({
+        variables: {
+          notification: {
+            title: title.trim(),
+            body: body.trim(),
+            forAll: false,
+            userIds: [...selectedIds],
+            type,
+            categoryIdentifier: category || undefined,
+          },
         },
-      },
-    });
+      }));
+    } catch (error) {
+      setConfirmOpen(false);
+      toast(error instanceof Error && error.message ? error.message : t("sendFailed"), "error");
+      return;
+    }
 
     setConfirmOpen(false);
 
@@ -284,19 +315,19 @@ export default function BroadcastPage() {
               <Field label={t("titleField")}>
                 <Input
                   value={title}
-                  onChange={(event) => setTitle(event.target.value)}
+                  onChange={(event) => setTitle(clampChars(event.target.value, TITLE_MAX))}
                   placeholder={t("titlePlaceholder")}
-                  maxLength={80}
+                  {...counterProps(countChars(title), TITLE_MAX)}
                 />
               </Field>
 
               <Field label={t("messageField")}>
                 <Textarea
                   value={body}
-                  onChange={(event) => setBody(event.target.value)}
+                  onChange={(event) => setBody(clampChars(event.target.value, BODY_MAX))}
                   placeholder={t("messagePlaceholder")}
                   rows={5}
-                  maxLength={400}
+                  {...counterProps(countChars(body), BODY_MAX)}
                 />
               </Field>
 

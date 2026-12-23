@@ -56,7 +56,22 @@ async function forward(body: string, token?: string, companyId?: string): Promis
     body,
     cache: "no-store",
   });
-  return res.json();
+
+  // Un 502/504 del servidor o del hosting llega como HTML: no parsearlo a
+  // ciegas, devolver un error GraphQL legible para que el cliente lo muestre.
+  const text = await res.text();
+  try {
+    return JSON.parse(text) as GraphQLPayload;
+  } catch {
+    return {
+      errors: [
+        {
+          message: `Server responded ${res.status} ${res.statusText}`.trim(),
+          extensions: { code: "BAD_GATEWAY" },
+        },
+      ],
+    } as GraphQLPayload;
+  }
 }
 
 /** Si la operación cambió la empresa activa, sincroniza la cookie fc_company. */

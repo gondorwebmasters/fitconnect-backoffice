@@ -62,8 +62,10 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   // A single TextField/Textarea child gets the label injected as its own
   // native floating label instead of a separate caption above it.
   if (isValidElement(children) && (children.type === Input || children.type === Textarea)) {
-    const withLabel = cloneElement(children as ReactElement<TextFieldProps>, { label, helperText: hint });
-    return withLabel;
+    // `hint` solo sustituye al helperText del hijo si viene: si no, se
+    // pisaría el que el propio campo ya trae (p. ej. un contador).
+    const child = children as ReactElement<TextFieldProps>;
+    return cloneElement(child, { label, helperText: hint ?? child.props.helperText });
   }
 
   // DatePicker/TimePicker render their own floating label too, but read it
