@@ -118,8 +118,10 @@
       "occupancy": "Ocupação média",
       "occupancyDeltaLabel": "vs mês ant.",
       "occupancyDetail": "em {month}",
-      "totalRevenue": "Receita total",
+      "totalRevenue": "Receita cobrada",
       "totalRevenueDetail": "acumulado",
+      "totalEstimatedRevenue": "Estimativa de planos externos",
+      "totalEstimatedRevenueDetail": "valor orientativo, não cobrado",
       "productsSold": "Produtos vendidos",
       "promotionsApplied": "Promoções aplicadas"
     },
@@ -168,7 +170,9 @@
       "promotions": "{value} promoções"
     },
     "revenueTrendChart": {
-      "empty": "Sem receita registrada no período"
+      "empty": "Sem receita registrada no período",
+      "charged": "Cobrado",
+      "estimated": "Estimado (orientativo)"
     },
     "signupsChurnChart": {
       "empty": "Sem dados no período",
@@ -1012,8 +1016,10 @@
         "newUsersByMonth": "Novos cadastros por mês",
         "churnedUsersByMonth": "Cancelamentos por mês",
         "usersByAgeRange": "Quantidade de clientes por faixa etária",
-        "totalRevenue": "Receita total",
-        "revenueByMonth": "Receita por mês",
+        "totalRevenue": "Receita cobrada",
+        "revenueByMonth": "Receita cobrada por mês",
+        "totalEstimatedRevenue": "Estimativa de planos externos (valor orientativo)",
+        "estimatedRevenueByMonth": "Estimativa de planos externos por mês (valor orientativo)",
         "productsSold": "Quantidade de produtos vendidos",
         "promotionsApplied": "Quantidade de promoções aplicadas",
         "promotionsAppliedByMonth": "Quantidade de promoções por mês"
@@ -1023,7 +1029,8 @@
       "kpis": {
         "totalUsers": "Usuários cadastrados",
         "churnedUsers": "Usuários cancelados",
-        "totalRevenue": "Receita total",
+        "totalRevenue": "Receita cobrada",
+        "totalEstimatedRevenue": "Estimativa de planos externos (valor orientativo)",
         "productsSold": "Produtos vendidos",
         "promotionsApplied": "Promoções aplicadas"
       },
@@ -1031,7 +1038,8 @@
         "newUsersByMonth": "Novos cadastros por mês",
         "churnedUsersByMonth": "Cancelamentos por mês",
         "usersByAgeRange": "Clientes por faixa etária",
-        "revenueByMonth": "Receita por mês",
+        "revenueByMonth": "Receita cobrada por mês",
+        "estimatedRevenueByMonth": "Estimativa de planos externos por mês (valor orientativo)",
         "promotionsAppliedByMonth": "Promoções aplicadas por mês"
       },
       "noDataPeriod": "Sem dados no período.",

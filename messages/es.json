@@ -118,8 +118,10 @@
       "occupancy": "Ocupación media",
       "occupancyDeltaLabel": "vs mes ant.",
       "occupancyDetail": "en {month}",
-      "totalRevenue": "Ingresos totales",
+      "totalRevenue": "Ingresos cobrados",
       "totalRevenueDetail": "acumulado",
+      "totalEstimatedRevenue": "Estimado de planes externos",
+      "totalEstimatedRevenueDetail": "orientativo, no cobrado",
       "productsSold": "Productos vendidos",
       "promotionsApplied": "Promociones aplicadas"
     },
@@ -168,7 +170,9 @@
       "promotions": "{value} promociones"
     },
     "revenueTrendChart": {
-      "empty": "Sin ingresos registrados en el período"
+      "empty": "Sin ingresos registrados en el período",
+      "charged": "Cobrado",
+      "estimated": "Estimado (orientativo)"
     },
     "signupsChurnChart": {
       "empty": "Sin datos en el período",
@@ -988,8 +992,10 @@
         "newUsersByMonth": "Altas por mes",
         "churnedUsersByMonth": "Bajas por mes",
         "usersByAgeRange": "Cantidad de clientes por rango de edad",
-        "totalRevenue": "Ingresos totales",
-        "revenueByMonth": "Ingresos por mes",
+        "totalRevenue": "Ingresos cobrados",
+        "revenueByMonth": "Ingresos cobrados por mes",
+        "totalEstimatedRevenue": "Estimado de planes externos (orientativo)",
+        "estimatedRevenueByMonth": "Estimado de planes externos por mes (orientativo)",
         "productsSold": "Cantidad de productos vendidos",
         "promotionsApplied": "Cantidad de promociones aplicadas",
         "promotionsAppliedByMonth": "Cantidad de promociones por mes"
@@ -999,7 +1005,8 @@
       "kpis": {
         "totalUsers": "Usuarios dados de alta",
         "churnedUsers": "Usuarios de baja",
-        "totalRevenue": "Ingresos totales",
+        "totalRevenue": "Ingresos cobrados",
+        "totalEstimatedRevenue": "Estimado de planes externos (orientativo)",
         "productsSold": "Productos vendidos",
         "promotionsApplied": "Promociones aplicadas"
       },
@@ -1007,7 +1014,8 @@
         "newUsersByMonth": "Altas por mes",
         "churnedUsersByMonth": "Bajas por mes",
         "usersByAgeRange": "Clientes por rango de edad",
-        "revenueByMonth": "Ingresos por mes",
+        "revenueByMonth": "Ingresos cobrados por mes",
+        "estimatedRevenueByMonth": "Estimado de planes externos por mes (orientativo)",
         "promotionsAppliedByMonth": "Promociones aplicadas por mes"
       },
       "noDataPeriod": "Sin datos en el período.",

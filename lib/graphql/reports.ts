@@ -21,8 +21,12 @@ export interface ReportMetricsData {
   newUsersByMonth: MonthCount[];
   churnedUsersByMonth: MonthCount[];
   usersByAgeRange: AgeRangeCount[];
+  /** Euros cobrados por la plataforma, netos de reembolsos. */
   totalRevenue: number;
   revenueByMonth: MonthAmount[];
+  /** Euros estimados de planes externos (precio orientativo): nunca es dinero cobrado. */
+  totalEstimatedRevenue: number;
+  estimatedRevenueByMonth: MonthAmount[];
   productsSold: number;
   promotionsApplied: number;
   promotionsAppliedByMonth: MonthCount[];
@@ -53,6 +57,11 @@ export const GET_REPORT_METRICS = gql`
         }
         totalRevenue
         revenueByMonth {
+          month
+          amount
+        }
+        totalEstimatedRevenue
+        estimatedRevenueByMonth {
           month
           amount
         }

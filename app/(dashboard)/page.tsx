@@ -242,7 +242,7 @@ export default function DashboardPage() {
           gridTemplateColumns: {
             xs: "minmax(0, 1fr)",
             sm: "repeat(2, minmax(0, 1fr))",
-            lg: "repeat(3, minmax(0, 1fr))",
+            lg: "repeat(4, minmax(0, 1fr))",
           },
           gap: 2,
         }}
@@ -256,14 +256,23 @@ export default function DashboardPage() {
           trendColor="success"
           loading={reportMetrics.loading && !report}
         />
-        <KpiCard
+        <StatCard
           index={1}
+          label={t("kpi.totalEstimatedRevenue")}
+          value={report ? formatEuros(report.totalEstimatedRevenue, intlLocale) : "—"}
+          detail={t("kpi.totalEstimatedRevenueDetail")}
+          trend={report?.estimatedRevenueByMonth.map((entry) => entry.amount)}
+          trendColor="info"
+          loading={reportMetrics.loading && !report}
+        />
+        <KpiCard
+          index={2}
           label={t("kpi.productsSold")}
           value={report?.productsSold ?? "—"}
           loading={reportMetrics.loading && !report}
         />
         <StatCard
-          index={2}
+          index={3}
           label={t("kpi.promotionsApplied")}
           value={report?.promotionsApplied ?? "—"}
           delta={lastMonthDelta(report?.promotionsAppliedByMonth)}
@@ -288,7 +297,11 @@ export default function DashboardPage() {
 
       <Box sx={{ mt: 3, display: "grid", gap: 3, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" } }}>
         <Card title={t("cards.revenueTrend")} delay={0.3}>
-          <RevenueTrendChart data={report?.revenueByMonth ?? []} loading={reportMetrics.loading && !report} />
+          <RevenueTrendChart
+            charged={report?.revenueByMonth ?? []}
+            estimated={report?.estimatedRevenueByMonth ?? []}
+            loading={reportMetrics.loading && !report}
+          />
         </Card>
         <Card title={t("cards.promotionsByMonth")} delay={0.35}>
           <PromotionsByMonthChart

@@ -49,6 +49,13 @@ export function ReportPreviewHtml({
     has("totalRevenue")
       ? { id: "totalRevenue", label: labels.kpis.totalRevenue, value: formatEuros(data.totalRevenue) }
       : null,
+    has("totalEstimatedRevenue")
+      ? {
+          id: "totalEstimatedRevenue",
+          label: labels.kpis.totalEstimatedRevenue,
+          value: formatEuros(data.totalEstimatedRevenue),
+        }
+      : null,
     has("productsSold")
       ? { id: "productsSold", label: labels.kpis.productsSold, value: String(data.productsSold) }
       : null,
@@ -109,6 +116,24 @@ export function ReportPreviewHtml({
     metricSections.push({
       key: "revenueByMonth",
       title: labels.sections.revenueByMonth,
+      chart:
+        points.length > 0 ? (
+          <HtmlAreaChart layout={FULL_CHART_LAYOUT} data={points} formatValue={formatEuros} />
+        ) : null,
+      list:
+        points.length > 0 ? (
+          <HtmlBarChart data={points} formatValue={formatEuros} />
+        ) : (
+          <Typography sx={{ fontSize: 11, color: "#71717a" }}>{labels.noDataAvailable}</Typography>
+        ),
+    });
+  }
+
+  if (has("estimatedRevenueByMonth")) {
+    const points = data.estimatedRevenueByMonth.map((item) => ({ label: item.month, value: item.amount }));
+    metricSections.push({
+      key: "estimatedRevenueByMonth",
+      title: labels.sections.estimatedRevenueByMonth,
       chart:
         points.length > 0 ? (
           <HtmlAreaChart layout={FULL_CHART_LAYOUT} data={points} formatValue={formatEuros} />

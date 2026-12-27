@@ -6,6 +6,8 @@ export type MetricId =
   | "usersByAgeRange"
   | "totalRevenue"
   | "revenueByMonth"
+  | "totalEstimatedRevenue"
+  | "estimatedRevenueByMonth"
   | "productsSold"
   | "promotionsApplied"
   | "promotionsAppliedByMonth";
@@ -27,6 +29,8 @@ export const METRICS: MetricDefinition[] = [
   { id: "usersByAgeRange", group: "users" },
   { id: "totalRevenue", group: "financial" },
   { id: "revenueByMonth", group: "financial" },
+  { id: "totalEstimatedRevenue", group: "financial" },
+  { id: "estimatedRevenueByMonth", group: "financial" },
   { id: "productsSold", group: "financial" },
   { id: "promotionsApplied", group: "promotions" },
   { id: "promotionsAppliedByMonth", group: "promotions" },
@@ -43,6 +47,7 @@ export interface ReportLabels {
     totalUsers: string;
     churnedUsers: string;
     totalRevenue: string;
+    totalEstimatedRevenue: string;
     productsSold: string;
     promotionsApplied: string;
   };
@@ -51,6 +56,7 @@ export interface ReportLabels {
     churnedUsersByMonth: string;
     usersByAgeRange: string;
     revenueByMonth: string;
+    estimatedRevenueByMonth: string;
     promotionsAppliedByMonth: string;
   };
   noDataPeriod: string;
