@@ -20,6 +20,7 @@ import { RevenueTrendChart } from "@/components/dashboard/revenue-trend-chart";
 import { SignupsChurnChart } from "@/components/dashboard/signups-churn-chart";
 import { UsersStatusChart } from "@/components/dashboard/users-status-chart";
 import { useSession } from "@/components/layout/session-provider";
+import { ReportLoadError } from "@/components/reports/report-load-error";
 import { Dropdown } from "@/components/ui/dropdown";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
@@ -101,10 +102,15 @@ export default function DashboardPage() {
     GET_SUBSCRIPTIONS_STATS,
   );
   const overdue = useQuery<{ getOverdueInvoices: { invoices: Invoice[] | null } }>(GET_OVERDUE_INVOICES);
-  const reportMetrics = useQuery<{ getReportMetrics: { metrics: ReportMetricsData | null } }>(GET_REPORT_METRICS);
+  const reportMetrics = useQuery<{ getReportMetrics: { metrics: ReportMetricsData | null } }>(GET_REPORT_METRICS, {
+    notifyOnNetworkStatusChange: true,
+  });
 
   const stats = adminStats.data?.getAdminStats?.stats;
   const report = reportMetrics.data?.getReportMetrics?.metrics;
+  // Una gráfica sin datos diría que no los hay, cuando lo que pasa es que no se saben.
+  const reportError =
+    !report && !reportMetrics.loading ? <ReportLoadError onRetry={reportMetrics.refetch} /> : null;
 
   // stats[0] = mes seleccionado, stats[1] = mes anterior → ocupación media y variación
   const monthlyStats = schedulesStats.data?.getSchedulesStats?.stats;
@@ -284,30 +290,38 @@ export default function DashboardPage() {
 
       <Box sx={{ mt: 3, display: "grid", gap: 3, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" } }}>
         <Card title={t("cards.signupsChurn")} delay={0.3}>
-          <SignupsChurnChart
-            newByMonth={report?.newUsersByMonth ?? []}
-            churnedByMonth={report?.churnedUsersByMonth ?? []}
-            loading={reportMetrics.loading && !report}
-          />
+          {reportError ?? (
+            <SignupsChurnChart
+              newByMonth={report?.newUsersByMonth ?? []}
+              churnedByMonth={report?.churnedUsersByMonth ?? []}
+              loading={reportMetrics.loading && !report}
+            />
+          )}
         </Card>
         <Card title={t("cards.ageRange")} delay={0.35}>
-          <AgeRangeChart data={report?.usersByAgeRange ?? []} loading={reportMetrics.loading && !report} />
+          {reportError ?? (
+            <AgeRangeChart data={report?.usersByAgeRange ?? []} loading={reportMetrics.loading && !report} />
+          )}
         </Card>
       </Box>
 
       <Box sx={{ mt: 3, display: "grid", gap: 3, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" } }}>
         <Card title={t("cards.revenueTrend")} delay={0.3}>
-          <RevenueTrendChart
-            charged={report?.revenueByMonth ?? []}
-            estimated={report?.estimatedRevenueByMonth ?? []}
-            loading={reportMetrics.loading && !report}
-          />
+          {reportError ?? (
+            <RevenueTrendChart
+              charged={report?.revenueByMonth ?? []}
+              estimated={report?.estimatedRevenueByMonth ?? []}
+              loading={reportMetrics.loading && !report}
+            />
+          )}
         </Card>
         <Card title={t("cards.promotionsByMonth")} delay={0.35}>
-          <PromotionsByMonthChart
-            data={report?.promotionsAppliedByMonth ?? []}
-            loading={reportMetrics.loading && !report}
-          />
+          {reportError ?? (
+            <PromotionsByMonthChart
+              data={report?.promotionsAppliedByMonth ?? []}
+              loading={reportMetrics.loading && !report}
+            />
+          )}
         </Card>
       </Box>
 

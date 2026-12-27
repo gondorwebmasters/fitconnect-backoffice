@@ -989,6 +989,10 @@
     }
   },
   "reports": {
+    "loadError": {
+      "message": "Não foi possível carregar os dados do relatório.",
+      "retry": "Tentar novamente"
+    },
     "page": {
       "title": "Relatórios",
       "subtitle": "Configure e pré-visualize o PDF antes de baixá-lo"

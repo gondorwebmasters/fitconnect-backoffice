@@ -965,6 +965,10 @@
     }
   },
   "reports": {
+    "loadError": {
+      "message": "No se han podido cargar los datos del reporte.",
+      "retry": "Reintentar"
+    },
     "page": {
       "title": "Reportes",
       "subtitle": "Configura y previsualiza el PDF antes de descargarlo"
