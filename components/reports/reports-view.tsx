@@ -3,6 +3,7 @@ import { Iconify } from "@/components/iconify";
 
 import { useQuery } from "@apollo/client";
 import Box from "@mui/material/Box";
+import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { PDFDownloadLink } from "@react-pdf/renderer";
@@ -22,25 +23,10 @@ import { ALL_METRIC_IDS, type MetricId, type ReportLabels } from "./metrics-cata
 import { MetricSelector } from "./metric-selector";
 import { ReportDocument } from "./report-document";
 import { ReportLightbox } from "./report-lightbox";
+import { ReportLoadError } from "./report-load-error";
 import { ReportPreviewHtml } from "./report-preview-html";
 
 const INTL_LOCALE: Record<string, string> = { es: "es-ES", pt: "pt-PT" };
-
-const EMPTY_METRICS: ReportMetricsData = {
-  totalUsers: 0,
-  churnedUsers: 0,
-  newUsersByMonth: [],
-  churnedUsersByMonth: [],
-  usersByAgeRange: [],
-  totalRevenue: 0,
-  revenueByMonth: [],
-  productsSold: 0,
-  promotionsApplied: 0,
-  promotionsAppliedByMonth: [],
-  subscriptionsByMonth: [],
-  schedulesByMonth: [],
-  transactionsByMonth: [],
-};
 
 export function ReportsView() {
   const t = useTranslations("reports.view");
@@ -50,8 +36,9 @@ export function ReportsView() {
   const { user, companies } = useSession();
   const { primaryColor } = useSettingsContext();
   const accentHex = ACCENT_HEX[primaryColor].main;
-  const { data, loading } = useQuery<{ getReportMetrics: { success: boolean; metrics: ReportMetricsData | null } }>(
+  const { data, loading, refetch } = useQuery<{ getReportMetrics: { success: boolean; metrics: ReportMetricsData | null } }>(
     GET_REPORT_METRICS,
+    { notifyOnNetworkStatusChange: true },
   );
 
   const [selected, setSelected] = useState<Set<MetricId>>(new Set(ALL_METRIC_IDS));
@@ -63,7 +50,8 @@ export function ReportsView() {
     return () => clearTimeout(timeout);
   }, [selected]);
 
-  const metrics = data?.getReportMetrics?.metrics ?? EMPTY_METRICS;
+  // Sin métricas no hay reporte: ni vista previa ni PDF, que saldrían con ceros.
+  const metrics = data?.getReportMetrics?.metrics;
   const activeInSession = companies.some((company) => company.id === user?.activeCompanyId);
   const { data: activeCompanyData } = useQuery<{
     getCompanies: { company: { id: string; name: string } | null } | null;
@@ -97,6 +85,7 @@ export function ReportsView() {
       totalUsers: td("kpis.totalUsers"),
       churnedUsers: td("kpis.churnedUsers"),
       totalRevenue: td("kpis.totalRevenue"),
+      totalEstimatedRevenue: td("kpis.totalEstimatedRevenue"),
       productsSold: td("kpis.productsSold"),
       promotionsApplied: td("kpis.promotionsApplied"),
     },
@@ -105,6 +94,7 @@ export function ReportsView() {
       churnedUsersByMonth: td("sections.churnedUsersByMonth"),
       usersByAgeRange: td("sections.usersByAgeRange"),
       revenueByMonth: td("sections.revenueByMonth"),
+      estimatedRevenueByMonth: td("sections.estimatedRevenueByMonth"),
       promotionsAppliedByMonth: td("sections.promotionsAppliedByMonth"),
     },
     noDataPeriod: td("noDataPeriod"),
@@ -115,7 +105,7 @@ export function ReportsView() {
     footer: td("footer"),
   };
 
-  const document = (
+  const document = metrics ? (
     <ReportDocument
       selectedMetrics={selectedMetrics}
       data={metrics}
@@ -125,7 +115,7 @@ export function ReportsView() {
       logoUrl={logoUrl}
       accentColor={accentHex}
     />
-  );
+  ) : null;
 
   return (
     <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(5, minmax(0, 1fr))" } }}>
@@ -137,14 +127,21 @@ export function ReportsView() {
           <MetricSelector selected={selected} onChange={setSelected} />
 
           <Box sx={{ mt: 3, borderTop: "1px solid", borderColor: "divider", pt: 2.5 }}>
-            <PDFDownloadLink document={document} fileName="reporte-fitconnect.pdf">
-              {({ loading: pdfLoading }) => (
-                <Button variant="primary" fullWidth disabled={loading || pdfLoading}>
-                  <Iconify icon="solar:download-minimalistic-bold" width={15} />
-                  {pdfLoading ? t("preparing") : t("confirmAndDownload")}
-                </Button>
-              )}
-            </PDFDownloadLink>
+            {document ? (
+              <PDFDownloadLink document={document} fileName="reporte-fitconnect.pdf">
+                {({ loading: pdfLoading }) => (
+                  <Button variant="primary" fullWidth disabled={pdfLoading}>
+                    <Iconify icon="solar:download-minimalistic-bold" width={15} />
+                    {pdfLoading ? t("preparing") : t("confirmAndDownload")}
+                  </Button>
+                )}
+              </PDFDownloadLink>
+            ) : (
+              <Button variant="primary" fullWidth disabled>
+                <Iconify icon="solar:download-minimalistic-bold" width={15} />
+                {t("confirmAndDownload")}
+              </Button>
+            )}
           </Box>
         </Box>
       </Box>
@@ -153,25 +150,33 @@ export function ReportsView() {
         <Box sx={{ overflow: "hidden", borderRadius: 4, border: "1px solid", borderColor: "divider", bgcolor: "background.paper", boxShadow: (theme) => theme.vars.customShadows.card }}>
           <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ borderBottom: "1px solid", borderColor: "divider", px: 2.5, py: 1.5 }}>
             <Typography variant="subtitle2">{t("preview")}</Typography>
-            <Button size="sm" variant="secondary" onClick={() => setLightboxOpen(true)}>
+            <Button size="sm" variant="secondary" disabled={!document} onClick={() => setLightboxOpen(true)}>
               <Iconify icon="solar:full-screen-bold" width={13} />
               {t("viewFull")}
             </Button>
           </Stack>
           <Box sx={{ maxHeight: 730, overflowY: "auto", bgcolor: "background.neutral", p: 3 }}>
-            <ReportPreviewHtml
-              selectedMetrics={selectedMetrics}
-              data={metrics}
-              gymName={gymName}
-              locale={intlLocale}
-              labels={labels}
-              logoUrl={logoUrl}
-            />
+            {metrics ? (
+              <ReportPreviewHtml
+                selectedMetrics={selectedMetrics}
+                data={metrics}
+                gymName={gymName}
+                locale={intlLocale}
+                labels={labels}
+                logoUrl={logoUrl}
+              />
+            ) : loading ? (
+              <Skeleton variant="rounded" height={480} />
+            ) : (
+              <ReportLoadError onRetry={refetch} />
+            )}
           </Box>
         </Box>
       </Box>
 
-      <ReportLightbox open={lightboxOpen} onClose={() => setLightboxOpen(false)} document={document} />
+      {document ? (
+        <ReportLightbox open={lightboxOpen} onClose={() => setLightboxOpen(false)} document={document} />
+      ) : null}
     </Box>
   );
 }

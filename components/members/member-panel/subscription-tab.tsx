@@ -1,543 +1,255 @@
 "use client";
 
-import { useMutation, useQuery } from "@apollo/client";
-import Alert from "@mui/material/Alert";
-import Autocomplete from "@mui/material/Autocomplete";
+import { useQuery } from "@apollo/client";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
-import Checkbox from "@mui/material/Checkbox";
-import Divider from "@mui/material/Divider";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import Grid from "@mui/material/Grid";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-import { StatusChip, type StatusTone } from "@/components/mui/status-chip";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useToast } from "@/components/ui/toast";
-import { formatCents, formatDate, planPriceCents } from "@/lib/format";
+import { StatusChip } from "@/components/mui/status-chip";
 import { LIST_PLANS } from "@/lib/graphql/plans";
+import { GET_UPCOMING_REGISTRATIONS } from "@/lib/graphql/schedules";
 import {
-  CANCEL_SUBSCRIPTION,
-  CHANGE_PLAN,
-  CREATE_SUBSCRIPTION,
-  EXTEND_SUBSCRIPTION_PERIOD,
-  FORCE_RENEWAL,
   GET_ACTIVE_SUBSCRIPTION,
+  GET_FUTURE_SUBSCRIPTIONS,
   LIST_USER_SUBSCRIPTIONS,
-  PAUSE_SUBSCRIPTION,
-  RESUME_SUBSCRIPTION,
 } from "@/lib/graphql/subscriptions";
-import type { Plan, Subscription, SubscriptionStatus, UserRole } from "@/lib/graphql/types";
+import type { Plan, Subscription, SubscriptionWithPeriods, User } from "@/lib/graphql/types";
+import { adminSubscriptionActions } from "@/lib/subscriptions/admin-subscription-actions";
+import { getContinuation, type Continuation } from "@/lib/subscriptions/future-subscriptions";
+import { formatGymDay } from "@/lib/subscriptions/gym-day";
+import { groupMemberSubscriptions } from "@/lib/subscriptions/member-subscriptions";
+import { getSessionPackCounter } from "@/lib/subscriptions/session-pack";
 
-const STATUS_TONES: Record<SubscriptionStatus, StatusTone> = {
-  active: "positive",
-  trialing: "neutral",
-  past_due: "warning",
-  paused: "muted",
-  canceled: "muted",
-  unpaid: "negative",
-  incomplete: "warning",
-  incomplete_expired: "muted",
-};
+import { AssignPlanDialog } from "./assign-plan-dialog";
+import { SubscriptionActionDialog, type MemberSubscriptionAction } from "./subscription-action-dialog";
+import { SUBSCRIPTION_STATUS_TONES } from "./subscription-shared";
 
-/** Session Pack (Bono): el plan se mide en sesiones, no en tiempo. */
-function isSessionPack(plan: Pick<Plan, "sessionCount">): boolean {
-  return plan.sessionCount !== null && plan.sessionCount !== undefined;
+/** Qué dice la tarjeta de la fecha en cada caso (ver `getContinuation`). */
+const PERIOD_LINE = {
+  renewed: { key: "renewedUntil", color: "success.dark" },
+  continues: { key: "continuesOn", color: "success.dark" },
+  ends: { key: "endsOn", color: "error.main" },
+  renews: { key: "renewsOn", color: "text.secondary" },
+} as const satisfies Record<Continuation["kind"], { key: string; color: string }>;
+
+function continuationDate(next: Continuation, subscription: Subscription) {
+  if (next.kind === "renewed") return next.until;
+  if (next.kind === "continues") return next.on;
+  return subscription.currentPeriodEnd;
 }
 
-function useStatusLabels() {
-  const t = useTranslations("members.subscriptionTab.statusLabels");
-  return (status: SubscriptionStatus) => ({
-    label: t(status),
-    tone: STATUS_TONES[status] ?? "neutral",
-  });
-}
-
-/**
- * Los rechazos de negocio del back llegan como excepción (GraphQL error), no en
- * el `success: false` del ServiceResponse. Se mapean por el texto del mensaje,
- * que es el único identificador que cruza la API.
- */
-function useBackErrorMessage() {
-  const t = useTranslations("members.subscriptionTab.errors");
-  return (error: unknown, fallback: string) => {
-    const message = error instanceof Error ? error.message : "";
-    if (/already has an active subscription to this plan/i.test(message)) return t("alreadyLiveInPlan");
-    if (/into or out of a session pack/i.test(message)) return t("changeWithSessionPack");
-    if (/same as the current plan/i.test(message)) return t("samePlan");
-    if (/only active or trialing subscriptions can change plan/i.test(message)) return t("notChangeable");
-    return message || fallback;
-  };
-}
-
-function planLabel(plan: Plan): string {
-  return `${plan.name} · ${formatCents(planPriceCents(plan), plan.currency)}`;
-}
-
-function SubscriptionCard({
-  subscription,
-  live,
-  plans,
-  livePlanIds,
-  onChanged,
-}: {
-  subscription: Subscription;
-  live: boolean;
-  plans: Plan[];
-  livePlanIds: Set<string>;
-  onChanged: () => void;
-}) {
-  const t = useTranslations("members.subscriptionTab");
-  const statusLabel = useStatusLabels();
-  const toast = useToast();
-  const backErrorMessage = useBackErrorMessage();
-  const [extendDays, setExtendDays] = useState("");
-  const [extendReason, setExtendReason] = useState("");
-  const [showExtend, setShowExtend] = useState(false);
-  const [showChange, setShowChange] = useState(false);
-  const [newPlanId, setNewPlanId] = useState("");
-  const [prorate, setProrate] = useState(false);
-  const [confirmChange, setConfirmChange] = useState(false);
-
-  const options = { onCompleted: onChanged };
-  const [pause, pauseState] = useMutation(PAUSE_SUBSCRIPTION, options);
-  const [resume, resumeState] = useMutation(RESUME_SUBSCRIPTION, options);
-  const [cancel, cancelState] = useMutation(CANCEL_SUBSCRIPTION, options);
-  const [forceRenewal, renewState] = useMutation(FORCE_RENEWAL, options);
-  const [extend, extendState] = useMutation(EXTEND_SUBSCRIPTION_PERIOD, options);
-  const [changePlan, changeState] = useMutation(CHANGE_PLAN);
-
-  /** Las acciones sueltas de la tarjeta: un rechazo del back tiene que verse. */
-  const run = async (action: () => Promise<unknown>) => {
-    try {
-      await action();
-    } catch (error) {
-      toast(backErrorMessage(error, t("actionFailed")), "error");
-    }
-  };
-
-  const busy =
-    pauseState.loading ||
-    resumeState.loading ||
-    cancelState.loading ||
-    renewState.loading ||
-    extendState.loading ||
-    changeState.loading;
-
-  const status = statusLabel(subscription.status);
-  const finished = subscription.status === "canceled" || subscription.status === "incomplete_expired";
-  const pack = isSessionPack(subscription.plan);
-  // El back rechaza un cambio hacia o desde un Session Pack: no se ofrece.
-  const changeable = live && !pack;
-
-  // Destinos posibles: ni el plan actual, ni un Session Pack, ni uno que el
-  // miembro ya sostenga vigente — las tres cosas que el back rechaza.
-  const changeOptions = plans
-    .filter((plan) => plan.id !== subscription.plan.id && !isSessionPack(plan) && !livePlanIds.has(plan.id))
-    .map((plan) => ({ value: plan.id, label: planLabel(plan) }));
-
-  const newPlan = plans.find((plan) => plan.id === newPlanId) ?? null;
-
-  const handleExtend = async () => {
-    const days = Number(extendDays);
-    if (!days || !extendReason) return;
-    const { data } = await extend({
-      variables: { subscriptionId: subscription.id, days, reason: extendReason },
-    });
-    if (data?.extendSubscriptionPeriod?.success) {
-      toast(t("periodExtended", { days }));
-      setShowExtend(false);
-      setExtendDays("");
-      setExtendReason("");
-    } else {
-      toast(data?.extendSubscriptionPeriod?.message ?? t("extendFailed"), "error");
-    }
-  };
-
-  const handleChangePlan = async () => {
-    if (!newPlanId) return;
-    try {
-      const { data } = await changePlan({
-        variables: { input: { subscriptionId: subscription.id, newPlanId, prorate } },
-      });
-      if (data?.changePlan?.success) {
-        toast(t("planChanged", { plan: newPlan?.name ?? "" }));
-        setConfirmChange(false);
-        setShowChange(false);
-        setNewPlanId("");
-        setProrate(false);
-        onChanged();
-      } else {
-        toast(data?.changePlan?.message ?? t("planChangeFailed"), "error");
-      }
-    } catch (error) {
-      setConfirmChange(false);
-      toast(backErrorMessage(error, t("planChangeFailed")), "error");
-    }
-  };
-
+function Line({ children, color = "text.secondary" }: { children: ReactNode; color?: string }) {
   return (
-    <Card variant="outlined" sx={{ p: 2.5 }}>
-      <Stack direction="row" alignItems="flex-start" justifyContent="space-between">
-        <Box>
-          <Typography variant="subtitle2">{subscription.plan.name}</Typography>
-          <Typography variant="caption" sx={{ color: "text.disabled" }}>
-            {pack
-              ? formatCents(planPriceCents(subscription.plan), subscription.plan.currency)
-              : `${formatCents(planPriceCents(subscription.plan), subscription.plan.currency)} / ${subscription.plan.interval}`}
-          </Typography>
-        </Box>
-        <StatusChip tone={status.tone} label={status.label} />
-      </Stack>
-
-      <Grid container spacing={1} sx={{ mt: 1.5 }}>
-        <Grid size={6}>
-          <Typography variant="caption" sx={{ color: "text.disabled", display: "block" }}>
-            {t("periodEnd")}
-          </Typography>
-          <Typography variant="body2">{formatDate(subscription.currentPeriodEnd)}</Typography>
-        </Grid>
-        <Grid size={6}>
-          <Typography variant="caption" sx={{ color: "text.disabled", display: "block" }}>
-            {pack ? t("remainingCredits") : t("nextBilling")}
-          </Typography>
-          <Typography variant="body2">
-            {pack
-              ? t("creditsOf", {
-                  remaining: subscription.remainingCredits ?? 0,
-                  total: subscription.creditsTotal ?? 0,
-                })
-              : formatDate(subscription.nextBillingDate)}
-          </Typography>
-        </Grid>
-        {subscription.failedPaymentAttempts > 0 ? (
-          <Grid size={12}>
-            <Typography variant="caption" sx={{ color: "text.disabled", display: "block" }}>
-              {t("failedAttempts")}
-            </Typography>
-            <Typography variant="body2" sx={{ color: "error.main" }}>
-              {subscription.failedPaymentAttempts}
-            </Typography>
-          </Grid>
-        ) : null}
-        {subscription.cancelAtPeriodEnd ? (
-          <Grid size={12}>
-            <Typography variant="body2" sx={{ color: "warning.dark" }}>
-              {t("willCancelAtPeriodEnd")}
-            </Typography>
-          </Grid>
-        ) : null}
-      </Grid>
-
-      {!finished ? (
-        <>
-          <Divider sx={{ my: 2 }} />
-          <Stack direction="row" flexWrap="wrap" gap={1}>
-            {subscription.status === "paused" ? (
-              <Button
-                size="small"
-                variant="soft"
-                color="inherit"
-                disabled={busy}
-                onClick={() => run(() => resume({ variables: { subscriptionId: subscription.id } }))}
-              >
-                {t("resume")}
-              </Button>
-            ) : (
-              <Button
-                size="small"
-                variant="soft"
-                color="inherit"
-                disabled={busy}
-                onClick={() => run(() => pause({ variables: { subscriptionId: subscription.id } }))}
-              >
-                {t("pause")}
-              </Button>
-            )}
-            <Button
-              size="small"
-              variant="soft"
-              color="inherit"
-              disabled={busy}
-              onClick={() => run(() => forceRenewal({ variables: { subscriptionId: subscription.id } }))}
-            >
-              {t("renewNow")}
-            </Button>
-            <Button
-              size="small"
-              variant="soft"
-              color="inherit"
-              disabled={busy}
-              onClick={() => setShowExtend((value) => !value)}
-            >
-              {t("extend")}
-            </Button>
-            {changeable ? (
-              <Button
-                size="small"
-                variant="soft"
-                color="warning"
-                disabled={busy}
-                onClick={() => setShowChange((value) => !value)}
-              >
-                {t("changePlan")}
-              </Button>
-            ) : null}
-            <Button
-              size="small"
-              variant="contained"
-              color="error"
-              disabled={busy}
-              onClick={() =>
-                run(() =>
-                  cancel({
-                    variables: { input: { subscriptionId: subscription.id, cancelAtPeriodEnd: true } },
-                  })
-                )
-              }
-            >
-              {t("cancel")}
-            </Button>
-          </Stack>
-        </>
-      ) : null}
-
-      {showChange ? (
-        <Stack spacing={1.5} sx={{ mt: 2, borderRadius: 1, bgcolor: "background.neutral", p: 2 }}>
-          <Typography variant="subtitle2">{t("changePlanTitle", { plan: subscription.plan.name })}</Typography>
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>
-            {t("changePlanHint")}
-          </Typography>
-          <Autocomplete
-            size="small"
-            fullWidth
-            options={changeOptions}
-            value={changeOptions.find((option) => option.value === newPlanId) ?? null}
-            onChange={(_event, value) => setNewPlanId(value?.value ?? "")}
-            getOptionLabel={(option) => option.label}
-            isOptionEqualToValue={(option, value) => option.value === value.value}
-            noOptionsText={t("noChangeTargets")}
-            renderInput={(params) => <TextField {...params} label={t("newPlan")} placeholder={t("selectPlan")} />}
-          />
-          <FormControlLabel
-            control={<Checkbox size="small" checked={prorate} onChange={(event) => setProrate(event.target.checked)} />}
-            label={<Typography variant="body2">{t("prorate")}</Typography>}
-          />
-          <Box>
-            <Button
-              size="small"
-              variant="contained"
-              color="warning"
-              disabled={!newPlanId || busy}
-              onClick={() => setConfirmChange(true)}
-            >
-              {t("confirmChangePlan")}
-            </Button>
-          </Box>
-        </Stack>
-      ) : null}
-
-      {showExtend ? (
-        <Stack spacing={1.5} sx={{ mt: 2, borderRadius: 1, bgcolor: "background.neutral", p: 2 }}>
-          <Grid container spacing={1.5}>
-            <Grid size={6}>
-              <TextField
-                type="number"
-                size="small"
-                label={t("days")}
-                slotProps={{ htmlInput: { min: 1 } }}
-                value={extendDays}
-                onChange={(event) => setExtendDays(event.target.value)}
-                fullWidth
-              />
-            </Grid>
-            <Grid size={6}>
-              <TextField
-                size="small"
-                label={t("reason")}
-                helperText={t("reasonHint")}
-                value={extendReason}
-                onChange={(event) => setExtendReason(event.target.value)}
-                fullWidth
-              />
-            </Grid>
-          </Grid>
-          <Box>
-            <Button
-              size="small"
-              variant="contained"
-              onClick={handleExtend}
-              loading={extendState.loading}
-              disabled={!extendDays || !extendReason}
-            >
-              {t("confirmExtend")}
-            </Button>
-          </Box>
-        </Stack>
-      ) : null}
-
-      <ConfirmDialog
-        open={confirmChange}
-        title={t("confirmChangeTitle")}
-        description={t("confirmChangeDescription", {
-          from: subscription.plan.name,
-          to: newPlan?.name ?? "",
-        })}
-        confirmLabel={t("confirmChangePlan")}
-        danger
-        loading={changeState.loading}
-        onConfirm={handleChangePlan}
-        onCancel={() => setConfirmChange(false)}
-      />
-    </Card>
+    <Typography variant="body2" sx={{ color }}>
+      {children}
+    </Typography>
   );
 }
 
-export function SubscriptionTab({ userId, role }: { userId: string; role?: UserRole | null }) {
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Box>
+      <Typography variant="subtitle2" sx={{ mb: 1 }}>
+        {title}
+      </Typography>
+      <Stack spacing={1.5}>{children}</Stack>
+    </Box>
+  );
+}
+
+/**
+ * Las suscripciones del miembro y lo que un administrador puede hacer con cada
+ * una: lo mismo que `member-subscriptions-section.tsx` de la app. Asignar, además,
+ * se hace desde aquí, porque en el panel se parte del miembro y no del plan.
+ */
+export function SubscriptionTab({ member }: { member: User }) {
   const t = useTranslations("members.subscriptionTab");
-  const toast = useToast();
-  const backErrorMessage = useBackErrorMessage();
-  const [planId, setPlanId] = useState("");
+  const statusLabel = useTranslations("members.assignPlan.statuses");
+  const creditsLabel = useTranslations("members.assignPlan.labels");
+  const [assigning, setAssigning] = useState(false);
+  const [pending, setPending] = useState<{ action: MemberSubscriptionAction; subscription: Subscription } | null>(null);
 
-  const { data, loading, refetch } = useQuery<{
-    listUserSubscriptions: { subscriptions: Subscription[] | null };
-  }>(LIST_USER_SUBSCRIPTIONS, { variables: { userId } });
-
-  // El Entitlement: quién está vigente lo decide el back, no el status.
-  const active = useQuery<{
-    getActiveSubscription: { subscriptions: Subscription[] | null };
-  }>(GET_ACTIVE_SUBSCRIPTION, { variables: { userId } });
-
+  const variables = { userId: member.id };
+  const active = useQuery<{ getActiveSubscription: { subscriptions: Subscription[] | null } }>(
+    GET_ACTIVE_SUBSCRIPTION,
+    { variables },
+  );
+  const future = useQuery<{ getFutureSubscriptions: { subscriptions: Subscription[] | null } }>(
+    GET_FUTURE_SUBSCRIPTIONS,
+    { variables },
+  );
+  // Si falla, el resto de la pestaña se muestra sin lo que solo trae ella.
+  const all = useQuery<{ listUserSubscriptions: { subscriptions: SubscriptionWithPeriods[] | null } }>(
+    LIST_USER_SUBSCRIPTIONS,
+    { variables },
+  );
+  const registrations = useQuery<{
+    getUserSchedules: { schedules: { id: string; users: { id: string }[] | null }[] | null };
+  }>(GET_UPCOMING_REGISTRATIONS, { variables });
   const plans = useQuery<{ listPlans: { plans: Plan[] | null } }>(LIST_PLANS, {
-    variables: { onlyActive: true, showGlobal: role === "admin" },
+    variables: { onlyActive: true, showGlobal: member.contextRole === "admin" },
   });
 
-  const [createSubscription, createState] = useMutation(CREATE_SUBSCRIPTION);
-
-  const refetchAll = () => {
-    refetch();
-    active.refetch();
-  };
-
-  const allSubscriptions = data?.listUserSubscriptions?.subscriptions ?? [];
-  const liveSubscriptions = active.data?.getActiveSubscription?.subscriptions ?? [];
-  const liveIds = new Set(liveSubscriptions.map((subscription) => subscription.id));
-  const livePlanIds = new Set(liveSubscriptions.map((subscription) => subscription.plan.id));
-  const otherSubscriptions = allSubscriptions.filter((subscription) => !liveIds.has(subscription.id));
-
-  const planList = plans.data?.listPlans?.plans ?? [];
-  const planOptions = planList.map((plan) => ({
-    value: plan.id,
-    label: livePlanIds.has(plan.id) ? `${planLabel(plan)} · ${t("alreadyLive")}` : planLabel(plan),
-  }));
-
-  const selectedPlan = planList.find((plan) => plan.id === planId) ?? null;
-  const selectedAlreadyLive = Boolean(selectedPlan && livePlanIds.has(selectedPlan.id));
-
-  const handleCreate = async () => {
-    try {
-      const { data: result } = await createSubscription({ variables: { subscription: { planId, userId } } });
-      if (result?.createSubscription?.success) {
-        toast(t("subscriptionCreated"));
-        setPlanId("");
-        refetchAll();
-      } else {
-        toast(result?.createSubscription?.message ?? t("subscriptionCreateFailed"), "error");
-      }
-    } catch (error) {
-      toast(backErrorMessage(error, t("subscriptionCreateFailed")), "error");
-    }
-  };
-
-  if ((loading && !data) || (active.loading && !active.data)) {
+  if ((active.loading && !active.data) || (all.loading && !all.data)) {
     return <Skeleton variant="rounded" height={128} />;
   }
 
-  return (
-    <Stack spacing={2}>
-      <Box>
-        <Typography variant="subtitle2" sx={{ mb: 1 }}>
-          {t("liveSection", { count: liveSubscriptions.length })}
-        </Typography>
-        {liveSubscriptions.length === 0 ? (
-          <Typography variant="body2" sx={{ color: "text.disabled", py: 1 }}>
-            {t("noLiveSubscriptions")}
-          </Typography>
-        ) : (
-          <Stack spacing={2}>
-            {liveSubscriptions.map((subscription) => (
-              <SubscriptionCard
-                key={subscription.id}
-                subscription={subscription}
-                live
-                plans={planList}
-                livePlanIds={livePlanIds}
-                onChanged={refetchAll}
-              />
-            ))}
-          </Stack>
-        )}
-      </Box>
+  const live = active.data?.getActiveSubscription?.subscriptions ?? [];
+  const history = all.data?.listUserSubscriptions?.subscriptions ?? null;
+  const { futures, lapsed } = groupMemberSubscriptions<Subscription, SubscriptionWithPeriods>({
+    live,
+    futures: future.data?.getFutureSubscriptions?.subscriptions ?? [],
+    history: history ?? [],
+  });
+  const periodCounts = new Map(history?.map(({ id, periodCount }) => [id, periodCount]));
+  const upcomingRegistrations = (registrations.data?.getUserSchedules?.schedules ?? []).filter((schedule) =>
+    schedule.users?.some(({ id }) => id === member.id),
+  ).length;
 
-      <Divider />
+  // Lo que la app no enseña en ningún grupo (pausadas, con pagos pendientes,
+  // canceladas por un administrador…): el panel es donde se consultan.
+  const shown = new Set([...live, ...futures, ...lapsed].map(({ id }) => id));
+  // Una futura anulada no llegó a dar acceso: no hay nada que consultar.
+  const others = (history ?? []).filter(({ id, closingReason }) => !shown.has(id) && closingReason !== "annulled");
 
-      {/* Añadir SIEMPRE añade: las vigentes se quedan como están. */}
-      <Box>
-        <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-          {t("addPlanTitle")}
-        </Typography>
-        <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mb: 1.5 }}>
-          {t("addPlanHint")}
-        </Typography>
-        {selectedAlreadyLive ? (
-          <Alert severity="warning" sx={{ mb: 1.5 }}>
-            {t("errors.alreadyLiveInPlan")}
-          </Alert>
-        ) : null}
-        <Stack direction="row" alignItems="flex-start" spacing={1.5}>
-          <Autocomplete
+  const renderActions = (subscription: Subscription) => {
+    const actions: MemberSubscriptionAction[] = [
+      // También con el periodo vencido: reanudar da uno completo desde hoy.
+      ...(subscription.status === "paused" ? (["resume"] as const) : []),
+      ...adminSubscriptionActions(subscription),
+    ];
+    if (actions.length === 0) return null;
+    return (
+      <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 1.5 }}>
+        {actions.map((action) => (
+          <Button
+            key={action}
             size="small"
-            fullWidth
-            options={planOptions}
-            value={planOptions.find((option) => option.value === planId) ?? null}
-            onChange={(_event, value) => setPlanId(value?.value ?? "")}
-            getOptionLabel={(option) => option.label}
-            isOptionEqualToValue={(option, value) => option.value === value.value}
-            renderInput={(params) => <TextField {...params} label={t("assignPlan")} placeholder={t("selectPlan")} />}
-          />
-          <Button variant="contained" onClick={handleCreate} loading={createState.loading} disabled={!planId}>
-            {t("addPlan")}
+            variant="soft"
+            color={
+              action === "undoCancel" || action === "resume"
+                ? "primary"
+                : action === "radicalCancel"
+                  ? "error"
+                  : "inherit"
+            }
+            onClick={() => setPending({ action, subscription })}
+          >
+            {t(`actions.${action}`)}
           </Button>
-        </Stack>
+        ))}
+      </Stack>
+    );
+  };
+
+  const renderCredits = (subscription: Subscription) => {
+    const credits = getSessionPackCounter(subscription);
+    if (!credits) return null;
+    return (
+      <Line>
+        {credits.total !== null
+          ? creditsLabel("creditsOfTotal", { remaining: credits.remaining, total: credits.total })
+          : creditsLabel("credits", { count: credits.remaining })}
+      </Line>
+    );
+  };
+
+  const renderCurrent = (subscription: Subscription, isFuture: boolean) => {
+    const next = getContinuation(subscription, futures);
+    const { key, color } = PERIOD_LINE[next.kind];
+    const { scheduledPeriod } = subscription;
+    // Una Suscripción Futura no ha empezado ningún periodo: no hay nada que contar.
+    const periodCount = isFuture ? undefined : periodCounts.get(subscription.id);
+
+    return (
+      <Card key={subscription.id} variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="subtitle2">{subscription.plan.name}</Typography>
+        {isFuture ? (
+          <Line>{t("startsOn", { date: formatGymDay(subscription.currentPeriodStart) })}</Line>
+        ) : (
+          <Line color={color}>{t(key, { date: formatGymDay(continuationDate(next, subscription)) })}</Line>
+        )}
+        {scheduledPeriod ? (
+          <Line>
+            {t("scheduledPeriod", {
+              from: formatGymDay(scheduledPeriod.periodStart),
+              to: formatGymDay(scheduledPeriod.periodEnd),
+            })}
+          </Line>
+        ) : null}
+        {periodCount !== undefined ? <Line>{t("periodCount", { count: periodCount })}</Line> : null}
+        {renderCredits(subscription)}
+        {renderActions(subscription)}
+      </Card>
+    );
+  };
+
+  const renderClosed = (subscription: SubscriptionWithPeriods, withStatus: boolean) => (
+    <Card key={subscription.id} variant="outlined" sx={{ p: 2 }}>
+      <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1}>
+        <Typography variant="subtitle2">{subscription.plan.name}</Typography>
+        {withStatus ? (
+          <StatusChip
+            tone={SUBSCRIPTION_STATUS_TONES[subscription.status] ?? "neutral"}
+            label={statusLabel(subscription.status)}
+          />
+        ) : null}
+      </Stack>
+      <Line>
+        {withStatus
+          ? `${formatGymDay(subscription.currentPeriodStart) || "—"} – ${formatGymDay(subscription.currentPeriodEnd) || "—"}`
+          : t("lapsedOn", { date: formatGymDay(subscription.currentPeriodEnd) })}
+      </Line>
+      <Line>{t("periodCount", { count: subscription.periodCount })}</Line>
+      {withStatus ? renderActions(subscription) : null}
+    </Card>
+  );
+
+  return (
+    <Stack spacing={3}>
+      <Box>
+        <Button variant="contained" onClick={() => setAssigning(true)} disabled={!plans.data}>
+          {t("assignPlan")}
+        </Button>
       </Box>
 
-      {otherSubscriptions.length > 0 ? (
-        <>
-          <Divider />
-          <Box>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>
-              {t("otherSection")}
-            </Typography>
-            <Stack spacing={2}>
-              {otherSubscriptions.map((subscription) => (
-                <SubscriptionCard
-                  key={subscription.id}
-                  subscription={subscription}
-                  live={false}
-                  plans={planList}
-                  livePlanIds={livePlanIds}
-                  onChanged={refetchAll}
-                />
-              ))}
-            </Stack>
-          </Box>
-        </>
+      {live.length > 0 ? (
+        <Group title={t("liveTitle")}>{live.map((subscription) => renderCurrent(subscription, false))}</Group>
+      ) : (
+        <Typography variant="body2" sx={{ color: "text.disabled" }}>
+          {t("empty")}
+        </Typography>
+      )}
+      {futures.length > 0 ? (
+        <Group title={t("futureTitle")}>{futures.map((subscription) => renderCurrent(subscription, true))}</Group>
+      ) : null}
+      {lapsed.length > 0 ? (
+        <Group title={t("lapsedTitle")}>{lapsed.map((subscription) => renderClosed(subscription, false))}</Group>
+      ) : null}
+      {others.length > 0 ? (
+        <Group title={t("otherTitle")}>{others.map((subscription) => renderClosed(subscription, true))}</Group>
+      ) : null}
+
+      {assigning ? (
+        <AssignPlanDialog
+          member={member}
+          plans={plans.data?.listPlans?.plans ?? []}
+          onClose={() => setAssigning(false)}
+        />
+      ) : null}
+      {pending ? (
+        <SubscriptionActionDialog
+          {...pending}
+          live={live}
+          history={history}
+          upcomingRegistrations={upcomingRegistrations}
+          onClose={() => setPending(null)}
+        />
       ) : null}
     </Stack>
   );

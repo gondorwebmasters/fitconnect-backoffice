@@ -118,8 +118,10 @@
       "occupancy": "Ocupación media",
       "occupancyDeltaLabel": "vs mes ant.",
       "occupancyDetail": "en {month}",
-      "totalRevenue": "Ingresos totales",
+      "totalRevenue": "Ingresos cobrados",
       "totalRevenueDetail": "acumulado",
+      "totalEstimatedRevenue": "Estimado de planes externos",
+      "totalEstimatedRevenueDetail": "orientativo, no cobrado",
       "productsSold": "Productos vendidos",
       "promotionsApplied": "Promociones aplicadas"
     },
@@ -168,7 +170,9 @@
       "promotions": "{value} promociones"
     },
     "revenueTrendChart": {
-      "empty": "Sin ingresos registrados en el período"
+      "empty": "Sin ingresos registrados en el período",
+      "charged": "Cobrado",
+      "estimated": "Estimado (orientativo)"
     },
     "signupsChurnChart": {
       "empty": "Sin datos en el período",
@@ -300,62 +304,190 @@
       "available": "Disponible"
     },
     "subscriptionTab": {
-      "statusLabels": {
+      "assignPlan": "Asignar plan",
+      "liveTitle": "Vigentes",
+      "otherTitle": "Otras suscripciones",
+      "reason": "Motivo",
+      "back": "Volver",
+      "empty": "El usuario no tiene suscripciones vigentes.",
+      "renewsOn": "Se renueva el {date}",
+      "endsOn": "Cancelada: termina el {date}",
+      "renewedUntil": "Renovada: acceso hasta el {date}",
+      "continuesOn": "Continúa el {date} con la suscripción programada",
+      "startsOn": "Empieza el {date}",
+      "lapsedOn": "Acabó el {date}",
+      "scheduledPeriod": "Periodo programado: del {from} al {to}",
+      "periodCount": "{count, plural, one {Lleva {count} periodo} other {Lleva {count} periodos}}",
+      "actions": {
+        "resume": "Reanudar",
+        "cancel": "Cancelar",
+        "radicalCancel": "Cancelar ya",
+        "undoCancel": "Deshacer cancelación",
+        "annul": "Anular",
+        "annulScheduledPeriod": "Anular renovación"
+      },
+      "deferred": {
+        "title": "Cancelar suscripción",
+        "message": "\"{plan}\" no se renovará. El usuario conserva el acceso hasta el fin del periodo pagado. Motivo (opcional):",
+        "annulsScheduled": "También se anulará el periodo programado del {from} al {to}.",
+        "confirm": "Cancelar suscripción",
+        "success": "La suscripción terminará al final del periodo pagado."
+      },
+      "radical": {
+        "title": "Cancelar con efecto inmediato",
+        "message": "\"{plan}\" se cancelará ahora y el usuario perderá los días que le quedan. Motivo (obligatorio):",
+        "registrations": "{count, plural, one {El usuario sigue inscrito en {count} clase futura: cancelar la suscripción no lo desinscribe.} other {El usuario sigue inscrito en {count} clases futuras: cancelar la suscripción no lo desinscribe.}}",
+        "confirm": "Cancelar ya",
+        "success": "Suscripción cancelada."
+      },
+      "annul": {
+        "title": "Anular suscripción futura",
+        "message": "\"{plan}\" todavía no ha empezado y no llegará a empezar. Motivo (obligatorio):",
+        "recoversEnd": "La suscripción actual a este plan se había recortado: recuperará su fin original, el {date}.",
+        "mayRecoverEnd": "Si la suscripción actual a este plan se había recortado, recuperará su fin original.",
+        "confirm": "Anular",
+        "success": "Suscripción futura anulada."
+      },
+      "annulScheduledPeriod": {
+        "title": "Anular periodo programado",
+        "message": "El periodo de \"{plan}\" del {from} al {to} no llegará a empezar. La suscripción acabará con su periodo actual.",
+        "messageTrimmed": "El periodo de \"{plan}\" del {from} al {to} no llegará a empezar. El periodo actual se había recortado: recuperará su fin original y la suscripción acabará el {end}.",
+        "messageUnknownEnd": "El periodo de \"{plan}\" del {from} al {to} no llegará a empezar. La suscripción acabará con su periodo actual, que recuperará su fin original si se había recortado.",
+        "confirm": "Anular",
+        "success": "Periodo programado anulado."
+      },
+      "resume": {
+        "title": "Reanudar suscripción",
+        "message": "\"{plan}\" vuelve a estar activa hoy con un periodo completo: acabará el {date}.",
+        "confirm": "Reanudar",
+        "success": "Suscripción reanudada."
+      },
+      "undo": {
+        "title": "Deshacer cancelación",
+        "message": "\"{plan}\" volverá a renovarse con normalidad.",
+        "confirm": "Deshacer",
+        "success": "La suscripción volverá a renovarse."
+      },
+      "errors": {
+        "notPaused": "Esta suscripción ya no está pausada.",
+        "alreadyLiveInPlan": "El miembro ya tiene otra suscripción vigente a este plan.",
+        "unexpected": "Ocurrió un error inesperado",
+        "notAuthorized": "No tienes permiso para hacer esto con las suscripciones del miembro.",
+        "futureBlocksUndo": "Hay una suscripción futura a este mismo plan. Anúlala antes de deshacer la cancelación.",
+        "alreadyClosed": "Esta suscripción ya está cerrada.",
+        "noScheduledPeriod": "Ya no hay ningún periodo programado que anular: puede que haya empezado."
+      },
+      "futureTitle": "Programadas",
+      "lapsedTitle": "Terminadas"
+    },
+    "assignPlan": {
+      "header": {
+        "title": "Confirmar asignación",
+        "subtitle": "Verifica los datos e indica la fecha de inicio"
+      },
+      "labels": {
+        "plan": "Plan",
+        "selectPlan": "Selecciona un plan…",
+        "day": "día",
+        "week": "semana",
+        "month": "mes",
+        "year": "año",
+        "loadingActiveSubscriptions": "Cargando suscripciones activas...",
+        "activeSubscriptionSingular": "Suscripción activa del usuario",
+        "activeSubscriptionPlural": "Suscripciones activas del usuario",
+        "start": "Comienzo:",
+        "end": "Fin:",
+        "startsOn": "Comienza el",
+        "subscriptionToChange": "Suscripción a migrar",
+        "creditsOfTotal": "Le quedan {remaining} de {total} sesiones",
+        "credits": "{count, plural, one {Le queda {count} sesión} other {Le quedan {count} sesiones}}"
+      },
+      "backdate": "La fecha de inicio ({date}) es anterior a hoy. Se creará una suscripción con efecto retroactivo.",
+      "statuses": {
         "active": "Activa",
-        "trialing": "En prueba",
-        "past_due": "Pago vencido",
+        "trialing": "Periodo de prueba",
         "paused": "Pausada",
+        "past_due": "Pago pendiente",
         "canceled": "Cancelada",
         "unpaid": "Impagada",
         "incomplete": "Incompleta",
-        "incomplete_expired": "Expirada"
+        "incomplete_expired": "Incompleta expirada"
       },
-      "periodEnd": "Fin de periodo",
-      "nextBilling": "Próximo cobro",
-      "failedAttempts": "Intentos de cobro fallidos",
-      "willCancelAtPeriodEnd": "Se cancelará al final del periodo",
-      "resume": "Reanudar",
-      "pause": "Pausar",
-      "renewNow": "Renovar ya",
-      "extend": "Extender",
-      "cancel": "Cancelar",
-      "days": "Días",
-      "reason": "Motivo",
-      "reasonHint": "Queda en el audit log",
-      "confirmExtend": "Confirmar extensión",
-      "periodExtended": "Periodo extendido {days} días",
-      "extendFailed": "No se pudo extender",
-      "remainingCredits": "Créditos restantes",
-      "creditsOf": "{remaining} de {total}",
-      "liveSection": "Vigentes ({count})",
-      "noLiveSubscriptions": "Sin suscripciones vigentes",
-      "otherSection": "Otras suscripciones",
-      "addPlanTitle": "Añadir un plan",
-      "addPlanHint": "Se añade una suscripción nueva. Las vigentes se quedan como están.",
-      "addPlan": "Añadir plan",
-      "alreadyLive": "ya vigente",
-      "changePlan": "Cambiar de plan",
-      "changePlanTitle": "Cambiar el plan de «{plan}»",
-      "changePlanHint": "Sustituye esta suscripción, no añade otra. Las demás no se tocan.",
-      "newPlan": "Plan nuevo",
-      "noChangeTargets": "No hay planes a los que cambiar",
-      "prorate": "Prorratear la diferencia",
-      "confirmChangePlan": "Cambiar de plan",
-      "confirmChangeTitle": "¿Cambiar de plan?",
-      "confirmChangeDescription": "«{from}» pasará a «{to}». Esta suscripción deja de estar en «{from}»; el resto de suscripciones del miembro no se tocan.",
-      "planChanged": "Plan cambiado a «{plan}»",
-      "planChangeFailed": "No se pudo cambiar el plan",
-      "actionFailed": "No se pudo completar la acción",
+      "buttons": {
+        "back": "Atrás",
+        "addPlan": "Añadir plan",
+        "changePlan": "Cambiar plan",
+        "renew": "Renovar",
+        "trim": "Recortar"
+      },
       "errors": {
-        "alreadyLiveInPlan": "El miembro ya tiene una suscripción vigente a ese plan. Para encadenar otro periodo del mismo plan, prográmalo con una fecha de inicio posterior.",
-        "changeWithSessionPack": "No se puede cambiar de plan hacia o desde un bono. Cancela y programa una suscripción nueva.",
+        "couldNotAssign": "No ha sido posible asignar el plan",
+        "outdated": "Esa fecha ya no se puede aplicar como se mostraba: puede que las suscripciones del miembro hayan cambiado. No se ha guardado nada. Revisa los datos actualizados antes de volver a confirmar.",
+        "notAuthorized": "No tienes permiso para hacer esta asignación. Renovar, recortar o sustituir lo programado requiere poder gestionar planes.",
+        "alreadyLiveInPlan": "El miembro ya tiene una suscripción vigente a este plan.",
+        "changeWithSessionPack": "No se puede cambiar de plan hacia ni desde un bono. Cancela la suscripción y programa una nueva con el plan nuevo.",
         "samePlan": "El plan nuevo es el mismo que el actual.",
-        "notChangeable": "Solo se puede cambiar el plan de una suscripción activa o en prueba."
+        "notChangeable": "Solo se puede cambiar el plan de una suscripción activa o en periodo de prueba.",
+        "backdatedOverlaps": "Con esa fecha, el periodo se solaparía con otra suscripción del miembro.",
+        "startBeforeLastPeriodEnd": "No se puede empezar antes del fin del último periodo de este plan: esos días ya se han usado.",
+        "trimLeavesNoPeriod": "No se puede empezar tan pronto el siguiente periodo: el actual se quedaría sin ningún día.",
+        "backdatedElapsed": "Con esa fecha, el periodo completo ya habría terminado.",
+        "paidMustStartToday": "Un plan que cobra la plataforma solo puede empezar hoy."
       },
-      "assignPlan": "Asignar plan",
-      "selectPlan": "Selecciona un plan…",
-      "subscriptionCreated": "Suscripción creada",
-      "subscriptionCreateFailed": "No se pudo crear la suscripción"
+      "intent": {
+        "question": "¿Qué quieres hacer?",
+        "add": {
+          "title": "Añadir un plan",
+          "description": "Se suma a lo que ya tiene. Sus suscripciones a otros planes no se tocan."
+        },
+        "changePlan": {
+          "title": "Cambiar de plan",
+          "description": "Migra a este plan la suscripción que elijas. No crea una segunda.",
+          "pickOne": "Elige la suscripción que quieres migrar a este plan."
+        },
+        "alreadyLiveInPlan": "El miembro ya tiene una suscripción vigente a este plan."
+      },
+      "future": {
+        "title": "Suscripciones futuras del usuario",
+        "scheduled": "Programada",
+        "continuesOn": "Continúa el {date} con la suscripción programada"
+      },
+      "outcome": {
+        "renewal": "Se renovará la misma suscripción: el nuevo periodo empieza el {date}, justo cuando acaba el anterior.",
+        "gap": "{count, plural, one {El miembro estará {count} día sin acceso con este plan, desde el {from} hasta que empiece el {to}.} other {El miembro estará {count} días sin acceso con este plan, desde el {from} hasta que empiece el {to}.}}",
+        "createsNew": "Se creará otra suscripción.",
+        "trim": {
+          "dates": "El periodo actual acaba el {from}. Pasará a acabar el {to}, cuando empieza el nuevo.",
+          "alreadyTrimmed": "Ya se había recortado al {date}: lo que se pierde se cuenta desde su fin original.",
+          "daysLost": "{count, plural, one {El miembro pierde {count} día.} other {El miembro pierde {count} días.}}",
+          "creditsLost": "{count, plural, =0 {No pierde sesiones: ya ha usado todas las de su bono actual.} one {También pierde las sesiones de su bono actual que no use antes: ahora le queda {count}.} other {También pierde las sesiones de su bono actual que no use antes: ahora le quedan {count}.}}",
+          "immediate": "Empieza hoy: se aplica al momento y no se podrá anular.",
+          "accept": "Entiendo lo que pierde el miembro y quiero recortar su periodo."
+        },
+        "unknown": "No se ha podido consultar el historial del miembro en este plan. Al confirmar se decidirá si se renueva o se crea otra suscripción, y se rechazará si la fecha se solapa con un periodo que ya tiene.",
+        "unknownScheduled": "Si ya hay algo programado a este plan, se sustituirá.",
+        "replaces": {
+          "period": "Ya hay un periodo programado que empieza el {from}. Se anulará y lo sustituirá el que empieza el {to}.",
+          "futureSubscription": "Ya hay una suscripción futura a este plan que empieza el {from}. No se mantendrán las dos: la sustituirá lo que empieza el {to}."
+        },
+        "rejected": {
+          "needsPermission": "Asignar este plan requiere permiso para gestionar planes.",
+          "trimsPast": "El periodo actual de este plan acaba el {date}. Se puede recortar desde hoy, pero no antes: esos días ya se han usado.",
+          "trimsWholePeriod": "El periodo actual de este plan se quedaría sin ningún día. Elige una fecha posterior a la de su comienzo.",
+          "rewritesPeriod": "El último periodo de este plan acabó el {date} y esos días ya se han usado. Elige esa fecha o una posterior.",
+          "periodElapsed": "Con esa fecha, el periodo completo ya habría terminado. Elige una más reciente.",
+          "overlapsAnother": "Con esa fecha, el periodo se solaparía con otra suscripción del miembro a este plan.",
+          "alreadyLive": "El miembro ya tiene una suscripción vigente a este plan.",
+          "chargedStartsToday": "Un plan que cobra la plataforma solo puede empezar hoy."
+        }
+      },
+      "success": {
+        "add": "El plan se ha añadido. El resto de sus suscripciones siguen igual.",
+        "changePlan": "La suscripción se ha migrado al plan nuevo.",
+        "renewed": "La suscripción se ha renovado.",
+        "trimmed": "El periodo anterior acaba el {date} y el nuevo empieza ese mismo día.",
+        "replaced": "El plan empieza el {date}. Lo que había programado se ha sustituido."
+      }
     }
   },
   "settings": {
@@ -961,6 +1093,10 @@
     }
   },
   "reports": {
+    "loadError": {
+      "message": "No se han podido cargar los datos del reporte.",
+      "retry": "Reintentar"
+    },
     "page": {
       "title": "Reportes",
       "subtitle": "Configura y previsualiza el PDF antes de descargarlo"
@@ -988,8 +1124,10 @@
         "newUsersByMonth": "Altas por mes",
         "churnedUsersByMonth": "Bajas por mes",
         "usersByAgeRange": "Cantidad de clientes por rango de edad",
-        "totalRevenue": "Ingresos totales",
-        "revenueByMonth": "Ingresos por mes",
+        "totalRevenue": "Ingresos cobrados",
+        "revenueByMonth": "Ingresos cobrados por mes",
+        "totalEstimatedRevenue": "Estimado de planes externos (orientativo)",
+        "estimatedRevenueByMonth": "Estimado de planes externos por mes (orientativo)",
         "productsSold": "Cantidad de productos vendidos",
         "promotionsApplied": "Cantidad de promociones aplicadas",
         "promotionsAppliedByMonth": "Cantidad de promociones por mes"
@@ -999,7 +1137,8 @@
       "kpis": {
         "totalUsers": "Usuarios dados de alta",
         "churnedUsers": "Usuarios de baja",
-        "totalRevenue": "Ingresos totales",
+        "totalRevenue": "Ingresos cobrados",
+        "totalEstimatedRevenue": "Estimado de planes externos (orientativo)",
         "productsSold": "Productos vendidos",
         "promotionsApplied": "Promociones aplicadas"
       },
@@ -1007,7 +1146,8 @@
         "newUsersByMonth": "Altas por mes",
         "churnedUsersByMonth": "Bajas por mes",
         "usersByAgeRange": "Clientes por rango de edad",
-        "revenueByMonth": "Ingresos por mes",
+        "revenueByMonth": "Ingresos cobrados por mes",
+        "estimatedRevenueByMonth": "Estimado de planes externos por mes (orientativo)",
         "promotionsAppliedByMonth": "Promociones aplicadas por mes"
       },
       "noDataPeriod": "Sin datos en el período.",
