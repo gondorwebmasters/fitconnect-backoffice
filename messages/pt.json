@@ -378,7 +378,8 @@
         "alreadyLiveInPlan": "O membro já tem uma assinatura vigente nesse plano. Para encadear outro período do mesmo plano, agende-o com uma data de início posterior.",
         "changeWithSessionPack": "Não é possível mudar de plano de ou para um pacote de sessões. Cancele e agende uma nova assinatura.",
         "samePlan": "O novo plano é igual ao atual.",
-        "notChangeable": "Só é possível mudar o plano de uma assinatura ativa ou em teste."
+        "notChangeable": "Só é possível mudar o plano de uma assinatura ativa ou em teste.",
+        "notAuthorized": "Você não tem permissão para gerenciar os planos desta academia."
       },
       "assignPlan": "Atribuir plano",
       "selectPlan": "Selecione um plano…",

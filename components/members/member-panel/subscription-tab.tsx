@@ -72,6 +72,7 @@ function useBackErrorMessage() {
     if (/into or out of a session pack/i.test(message)) return t("changeWithSessionPack");
     if (/same as the current plan/i.test(message)) return t("samePlan");
     if (/only active or trialing subscriptions can change plan/i.test(message)) return t("notChangeable");
+    if (/not authorized to perform this action/i.test(message)) return t("notAuthorized");
     return message || fallback;
   };
 }
