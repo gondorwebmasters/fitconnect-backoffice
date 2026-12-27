@@ -147,16 +147,20 @@ function SubscriptionCard({
   const handleExtend = async () => {
     const days = Number(extendDays);
     if (!days || !extendReason) return;
-    const { data } = await extend({
-      variables: { subscriptionId: subscription.id, days, reason: extendReason },
-    });
-    if (data?.extendSubscriptionPeriod?.success) {
-      toast(t("periodExtended", { days }));
-      setShowExtend(false);
-      setExtendDays("");
-      setExtendReason("");
-    } else {
-      toast(data?.extendSubscriptionPeriod?.message ?? t("extendFailed"), "error");
+    try {
+      const { data } = await extend({
+        variables: { subscriptionId: subscription.id, days, reason: extendReason },
+      });
+      if (data?.extendSubscriptionPeriod?.success) {
+        toast(t("periodExtended", { days }));
+        setShowExtend(false);
+        setExtendDays("");
+        setExtendReason("");
+      } else {
+        toast(data?.extendSubscriptionPeriod?.message ?? t("extendFailed"), "error");
+      }
+    } catch (error) {
+      toast(backErrorMessage(error, t("extendFailed")), "error");
     }
   };
 
