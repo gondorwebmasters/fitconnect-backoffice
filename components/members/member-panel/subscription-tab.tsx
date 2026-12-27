@@ -19,14 +19,14 @@ import {
   LIST_USER_SUBSCRIPTIONS,
 } from "@/lib/graphql/subscriptions";
 import type { Plan, Subscription, SubscriptionWithPeriods, User } from "@/lib/graphql/types";
-import { adminSubscriptionActions, type AdminSubscriptionAction } from "@/lib/subscriptions/admin-subscription-actions";
+import { adminSubscriptionActions } from "@/lib/subscriptions/admin-subscription-actions";
 import { getContinuation, type Continuation } from "@/lib/subscriptions/future-subscriptions";
 import { formatGymDay } from "@/lib/subscriptions/gym-day";
 import { groupMemberSubscriptions } from "@/lib/subscriptions/member-subscriptions";
 import { getSessionPackCounter } from "@/lib/subscriptions/session-pack";
 
 import { AssignPlanDialog } from "./assign-plan-dialog";
-import { SubscriptionActionDialog } from "./subscription-action-dialog";
+import { SubscriptionActionDialog, type MemberSubscriptionAction } from "./subscription-action-dialog";
 import { SUBSCRIPTION_STATUS_TONES } from "./subscription-shared";
 
 /** Qué dice la tarjeta de la fecha en cada caso (ver `getContinuation`). */
@@ -72,7 +72,7 @@ export function SubscriptionTab({ member }: { member: User }) {
   const statusLabel = useTranslations("members.assignPlan.statuses");
   const creditsLabel = useTranslations("members.assignPlan.labels");
   const [assigning, setAssigning] = useState(false);
-  const [pending, setPending] = useState<{ action: AdminSubscriptionAction; subscription: Subscription } | null>(null);
+  const [pending, setPending] = useState<{ action: MemberSubscriptionAction; subscription: Subscription } | null>(null);
 
   const variables = { userId: member.id };
   const active = useQuery<{ getActiveSubscription: { subscriptions: Subscription[] | null } }>(
@@ -118,7 +118,11 @@ export function SubscriptionTab({ member }: { member: User }) {
   const others = (history ?? []).filter(({ id, closingReason }) => !shown.has(id) && closingReason !== "annulled");
 
   const renderActions = (subscription: Subscription) => {
-    const actions = adminSubscriptionActions(subscription);
+    const actions: MemberSubscriptionAction[] = [
+      // También con el periodo vencido: reanudar da uno completo desde hoy.
+      ...(subscription.status === "paused" ? (["resume"] as const) : []),
+      ...adminSubscriptionActions(subscription),
+    ];
     if (actions.length === 0) return null;
     return (
       <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 1.5 }}>
@@ -127,7 +131,13 @@ export function SubscriptionTab({ member }: { member: User }) {
             key={action}
             size="small"
             variant="soft"
-            color={action === "undoCancel" ? "primary" : action === "radicalCancel" ? "error" : "inherit"}
+            color={
+              action === "undoCancel" || action === "resume"
+                ? "primary"
+                : action === "radicalCancel"
+                  ? "error"
+                  : "inherit"
+            }
             onClick={() => setPending({ action, subscription })}
           >
             {t(`actions.${action}`)}

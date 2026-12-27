@@ -319,6 +319,7 @@
       "scheduledPeriod": "Periodo programado: del {from} al {to}",
       "periodCount": "{count, plural, one {Lleva {count} periodo} other {Lleva {count} periodos}}",
       "actions": {
+        "resume": "Reanudar",
         "cancel": "Cancelar",
         "radicalCancel": "Cancelar ya",
         "undoCancel": "Deshacer cancelación",
@@ -355,6 +356,12 @@
         "confirm": "Anular",
         "success": "Periodo programado anulado."
       },
+      "resume": {
+        "title": "Reanudar suscripción",
+        "message": "\"{plan}\" vuelve a estar activa hoy con un periodo completo: acabará el {date}.",
+        "confirm": "Reanudar",
+        "success": "Suscripción reanudada."
+      },
       "undo": {
         "title": "Deshacer cancelación",
         "message": "\"{plan}\" volverá a renovarse con normalidad.",
@@ -362,6 +369,8 @@
         "success": "La suscripción volverá a renovarse."
       },
       "errors": {
+        "notPaused": "Esta suscripción ya no está pausada.",
+        "alreadyLiveInPlan": "El miembro ya tiene otra suscripción vigente a este plan.",
         "unexpected": "Ocurrió un error inesperado",
         "notAuthorized": "No tienes permiso para hacer esto con las suscripciones del miembro.",
         "futureBlocksUndo": "Hay una suscripción futura a este mismo plan. Anúlala antes de deshacer la cancelación.",

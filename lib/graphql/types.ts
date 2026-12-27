@@ -156,6 +156,8 @@ export interface Plan {
   name: string;
   description?: string | null;
   amount: number; // céntimos
+  /** Sin empresa: da los permisos de administración. Solo lo traen las suscripciones. */
+  isGlobal?: boolean;
   currency: Currency;
   interval: PlanInterval;
   intervalCount: number;

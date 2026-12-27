@@ -9,7 +9,9 @@ import { ACTIVE_STATUSES, hasNotStarted } from "@/lib/subscriptions/future-subsc
  *
  * - `cancel`: deferred — the member keeps access until the paid period ends.
  * - `radicalCancel`: immediate — the member loses the remaining days.
- * - `undoCancel`: withdraw a scheduled deferred cancellation.
+ * - `undoCancel`: withdraw a scheduled deferred cancellation. Not on an **External
+ *   Plan** of the gym: it closes at the end of its period whatever the flag says, so
+ *   there is nothing to undo. A global plan does depend on it.
  * - `annul`: radical cancellation of a Future Subscription, which never granted
  *   access, so deferring it makes no sense.
  * - `annulScheduledPeriod`: drop a **Renewal** that has not started; the
@@ -25,7 +27,12 @@ export type AdminActionableSubscription = {
   currentPeriodEnd?: string | null;
   cancelAtPeriodEnd?: boolean | null;
   scheduledPeriod?: { periodStart: string } | null;
+  plan?: { amount?: number | null; isGlobal?: boolean | null } | null;
 };
+
+/** Mirrors the back's `ENDS_WITH_ITS_PERIOD`: it never renews by itself. */
+const alwaysClosesAtPeriodEnd = ({ plan }: AdminActionableSubscription): boolean =>
+  plan?.amount === 0 && plan.isGlobal === false;
 
 export function adminSubscriptionActions(
   subscription: AdminActionableSubscription,
@@ -45,7 +52,11 @@ export function adminSubscriptionActions(
   const annulments: AdminSubscriptionAction[] =
     scheduledPeriod && new Date(scheduledPeriod.periodStart) > now ? ["annulScheduledPeriod"] : [];
 
-  if (subscription.cancelAtPeriodEnd) return [...annulments, "undoCancel", "radicalCancel"];
+  if (subscription.cancelAtPeriodEnd) {
+    return alwaysClosesAtPeriodEnd(subscription)
+      ? [...annulments, "radicalCancel"]
+      : [...annulments, "undoCancel", "radicalCancel"];
+  }
   if (status && ACTIVE_STATUSES.includes(status)) {
     return [...annulments, "cancel", "radicalCancel"];
   }

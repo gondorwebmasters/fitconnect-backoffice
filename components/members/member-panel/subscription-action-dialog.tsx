@@ -18,15 +18,19 @@ import {
   ANNUL_SCHEDULED_PERIOD,
   CANCEL_SUBSCRIPTION,
   RADICAL_CANCEL_SUBSCRIPTION,
+  RESUME_SUBSCRIPTION,
   UNDO_SUBSCRIPTION_CANCELLATION,
 } from "@/lib/graphql/subscriptions";
 import type { BasicResponse, Subscription, SubscriptionWithPeriods } from "@/lib/graphql/types";
 import type { AdminSubscriptionAction } from "@/lib/subscriptions/admin-subscription-actions";
 import { managementErrorKey } from "@/lib/subscriptions/back-errors";
 import { getRecoveredEnd } from "@/lib/subscriptions/future-subscriptions";
-import { formatGymDay } from "@/lib/subscriptions/gym-day";
+import { addPeriod, formatGymDay, gymDay } from "@/lib/subscriptions/gym-day";
 
 import { SUBSCRIPTION_QUERIES } from "./subscription-shared";
+
+/** Las de la app y reanudar, que solo está aquí: la app no enseña las pausadas. */
+export type MemberSubscriptionAction = AdminSubscriptionAction | "resume";
 
 /** Bloque de textos de cada acción. */
 const COPY = {
@@ -35,7 +39,8 @@ const COPY = {
   annul: "annul",
   annulScheduledPeriod: "annulScheduledPeriod",
   undoCancel: "undo",
-} as const satisfies Record<AdminSubscriptionAction, string>;
+  resume: "resume",
+} as const satisfies Record<MemberSubscriptionAction, string>;
 
 type Reply = Pick<BasicResponse, "success" | "message">;
 
@@ -51,7 +56,7 @@ export function SubscriptionActionDialog({
   upcomingRegistrations,
   onClose,
 }: {
-  action: AdminSubscriptionAction;
+  action: MemberSubscriptionAction;
   subscription: Subscription;
   live: Subscription[];
   /** Null si no se ha podido leer, que no es lo mismo que no tener ninguna. */
@@ -70,6 +75,8 @@ export function SubscriptionActionDialog({
   const [radicalCancel] = useMutation<{ radicalCancelSubscription: Reply }>(RADICAL_CANCEL_SUBSCRIPTION, options);
   const [annulScheduled] = useMutation<{ annulScheduledPeriod: Reply }>(ANNUL_SCHEDULED_PERIOD, options);
   const [undo] = useMutation<{ undoSubscriptionCancellation: Reply }>(UNDO_SUBSCRIPTION_CANCELLATION, options);
+
+  const [resume] = useMutation<{ resumeSubscription: Reply }>(RESUME_SUBSCRIPTION, options);
 
   const { id: subscriptionId, plan, scheduledPeriod } = subscription;
   const copy = COPY[action];
@@ -104,7 +111,9 @@ export function SubscriptionActionDialog({
           ...period,
           end: formatGymDay(recoveredEnd),
         })
-      : t(`${COPY[action]}.message`, { plan: plan.name });
+      : action === "resume"
+        ? t("resume.message", { plan: plan.name, date: formatGymDay(addPeriod(gymDay(new Date()), plan)) })
+        : t(`${COPY[action]}.message`, { plan: plan.name });
 
   const send = async (): Promise<Reply | undefined> => {
     switch (action) {
@@ -119,6 +128,8 @@ export function SubscriptionActionDialog({
       }
       case "annulScheduledPeriod":
         return (await annulScheduled({ variables: { subscriptionId } })).data?.annulScheduledPeriod;
+      case "resume":
+        return (await resume({ variables: { subscriptionId } })).data?.resumeSubscription;
       case "undoCancel":
         return (await undo({ variables: { subscriptionId } })).data?.undoSubscriptionCancellation;
     }
@@ -176,7 +187,7 @@ export function SubscriptionActionDialog({
         </Button>
         <Button
           variant="contained"
-          color={action === "undoCancel" ? "primary" : "error"}
+          color={action === "undoCancel" || action === "resume" ? "primary" : "error"}
           onClick={confirm}
           loading={submitting}
           disabled={needsReason && !trimmedReason}

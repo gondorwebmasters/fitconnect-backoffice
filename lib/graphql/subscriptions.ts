@@ -29,6 +29,7 @@ export const SUBSCRIPTION_FIELDS = gql`
       id
       name
       amount
+      isGlobal
       currency
       interval
       intervalCount
@@ -156,6 +157,16 @@ export const CANCEL_SUBSCRIPTION = gql`
       subscription {
         ...SubscriptionFields
       }
+    }
+  }
+`;
+
+/** Reanuda una pausada, con un periodo completo desde hoy. */
+export const RESUME_SUBSCRIPTION = gql`
+  mutation ResumeSubscription($subscriptionId: ID!) {
+    resumeSubscription(subscriptionId: $subscriptionId) {
+      success
+      message
     }
   }
 `;

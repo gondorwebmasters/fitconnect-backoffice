@@ -14,6 +14,7 @@ export const BAD_REQUEST_ERRORS = {
   PAID_PLAN_MUST_START_TODAY: "Paid subscriptions must start today",
   BACKDATED_PERIOD_ALREADY_ELAPSED: "the resulting period has already fully elapsed",
   TRIM_LEAVES_NO_PERIOD: "Cannot start the next period that early",
+  SUBSCRIPTION_NOT_PAUSED: "Subscription is not paused",
   SUBSCRIPTION_ALREADY_CLOSED: "Subscription is already closed",
   NO_SCHEDULED_PERIOD: "There is no scheduled period to annul",
 } as const;
@@ -41,6 +42,8 @@ const ASSIGNMENT_KEYS = {
 
 const MANAGEMENT_KEYS = {
   [FORBIDDEN_ERRORS.NOT_AUTHORIZED]: "notAuthorized",
+  [CONFLICT_ERRORS.USER_ALREADY_ACTIVE_IN_PLAN]: "alreadyLiveInPlan",
+  [BAD_REQUEST_ERRORS.SUBSCRIPTION_NOT_PAUSED]: "notPaused",
   [CONFLICT_ERRORS.FUTURE_SUBSCRIPTION_BLOCKS_UNDO]: "futureBlocksUndo",
   [BAD_REQUEST_ERRORS.SUBSCRIPTION_ALREADY_CLOSED]: "alreadyClosed",
   [BAD_REQUEST_ERRORS.NO_SCHEDULED_PERIOD]: "noScheduledPeriod",

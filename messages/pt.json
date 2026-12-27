@@ -343,6 +343,7 @@
       "scheduledPeriod": "Período agendado: de {from} a {to}",
       "periodCount": "{count, plural, one {Soma {count} período} other {Soma {count} períodos}}",
       "actions": {
+        "resume": "Retomar",
         "cancel": "Cancelar",
         "radicalCancel": "Cancelar já",
         "undoCancel": "Desfazer cancelamento",
@@ -379,6 +380,12 @@
         "confirm": "Anular",
         "success": "Período agendado anulado."
       },
+      "resume": {
+        "title": "Retomar assinatura",
+        "message": "\"{plan}\" volta a ficar ativa hoje com um período completo: terminará em {date}.",
+        "confirm": "Retomar",
+        "success": "Assinatura retomada."
+      },
       "undo": {
         "title": "Desfazer cancelamento",
         "message": "\"{plan}\" voltará a ser renovada normalmente.",
@@ -386,6 +393,8 @@
         "success": "A assinatura voltará a ser renovada."
       },
       "errors": {
+        "notPaused": "Esta assinatura não está mais pausada.",
+        "alreadyLiveInPlan": "O membro já tem outra assinatura vigente neste plano.",
         "unexpected": "Ocorreu um erro inesperado",
         "notAuthorized": "Você não tem permissão para fazer isso com as assinaturas do membro.",
         "futureBlocksUndo": "Há uma assinatura futura para este mesmo plano. Anule-a antes de desfazer o cancelamento.",
