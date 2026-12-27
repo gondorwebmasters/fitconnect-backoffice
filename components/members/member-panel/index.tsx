@@ -78,7 +78,7 @@ export function MemberPanel({ member, onClose, onChanged }: MemberPanelProps) {
                 }}
               />
             ) : null}
-            {tab === "subscription" ? <SubscriptionTab userId={member.id} role={member.contextRole} /> : null}
+            {tab === "subscription" ? <SubscriptionTab key={member.id} member={member} /> : null}
             {tab === "payments" ? <PaymentsTab userId={member.id} /> : null}
             {tab === "schedules" ? <SchedulesTab userId={member.id} /> : null}
           </Box>

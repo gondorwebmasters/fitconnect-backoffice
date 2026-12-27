@@ -53,6 +53,8 @@ export interface User {
   isSuperAdmin?: boolean | null;
   activeCompanyId?: string | null;
   subscription?: unknown;
+  /** Permisos en la empresa activa. Solo los trae `me`. */
+  permissions?: string[] | null;
 }
 
 export interface Company {
@@ -188,6 +190,10 @@ export interface Subscription {
   status: SubscriptionStatus;
   currentPeriodStart?: string | null;
   currentPeriodEnd?: string | null;
+  trialStart?: string | null;
+  trialEnd?: string | null;
+  /** El periodo de una Renewal que aún no ha empezado. */
+  scheduledPeriod?: { id: string; periodStart: string; periodEnd: string } | null;
   canceledAt?: string | null;
   cancelAtPeriodEnd?: boolean | null;
   nextBillingDate?: string | null;
@@ -202,6 +208,13 @@ export interface Subscription {
   creditsUsed?: number | null;
   /** creditsTotal − creditsUsed (derivado). null = ilimitado. */
   remainingCredits?: number | null;
+}
+
+/** Una suscripción con lo que solo trae `LIST_USER_SUBSCRIPTIONS`. */
+export interface SubscriptionWithPeriods extends Subscription {
+  closingReason?: string | null;
+  periodCount: number;
+  periods: { id: string; periodStart: string; periodEnd: string; originalEnd?: string | null }[];
 }
 
 export interface SubscriptionHistoryEntry {

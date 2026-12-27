@@ -7,6 +7,13 @@ export const SUBSCRIPTION_FIELDS = gql`
     status
     currentPeriodStart
     currentPeriodEnd
+    trialStart
+    trialEnd
+    scheduledPeriod {
+      id
+      periodStart
+      periodEnd
+    }
     canceledAt
     cancelAtPeriodEnd
     nextBillingDate
@@ -24,12 +31,18 @@ export const SUBSCRIPTION_FIELDS = gql`
       amount
       currency
       interval
+      intervalCount
       sessionCount
       metadata
     }
   }
 `;
 
+/**
+ * Todas las del miembro, también las cerradas: el fin de su último periodo en un
+ * plan decide qué hará una asignación (`lib/subscriptions/assignment-outcome.ts`).
+ * `originalEnd` es el fin que recupera un periodo recortado (Trim).
+ */
 export const LIST_USER_SUBSCRIPTIONS = gql`
   ${SUBSCRIPTION_FIELDS}
   query ListUserSubscriptions($userId: ID!) {
@@ -38,6 +51,14 @@ export const LIST_USER_SUBSCRIPTIONS = gql`
       message
       subscriptions {
         ...SubscriptionFields
+        closingReason
+        periodCount
+        periods {
+          id
+          periodStart
+          periodEnd
+          originalEnd
+        }
       }
     }
   }
@@ -79,10 +100,26 @@ export const GET_ACTIVE_SUBSCRIPTION = gql`
   }
 `;
 
+/** Las Suscripciones Futuras: fuera del Entitlement, así que la anterior no las trae. */
+export const GET_FUTURE_SUBSCRIPTIONS = gql`
+  ${SUBSCRIPTION_FIELDS}
+  query GetFutureSubscriptions($userId: ID!) {
+    getFutureSubscriptions(userId: $userId) {
+      success
+      message
+      subscriptions {
+        ...SubscriptionFields
+      }
+    }
+  }
+`;
+
+/** Añade un plan o lo renueva. El `code` 201 es una suscripción nueva; si no, siguió con una que ya había. */
 export const CREATE_SUBSCRIPTION = gql`
   ${SUBSCRIPTION_FIELDS}
   mutation CreateSubscription($subscription: CreateSubscriptionInput!) {
     createSubscription(subscription: $subscription) {
+      code
       success
       message
       subscription {
@@ -123,54 +160,31 @@ export const CANCEL_SUBSCRIPTION = gql`
   }
 `;
 
-export const PAUSE_SUBSCRIPTION = gql`
-  ${SUBSCRIPTION_FIELDS}
-  mutation PauseSubscription($subscriptionId: ID!) {
-    pauseSubscription(subscriptionId: $subscriptionId) {
+/** Cancelación inmediata. También anula una Suscripción Futura. */
+export const RADICAL_CANCEL_SUBSCRIPTION = gql`
+  mutation RadicalCancelSubscription($input: RadicalCancelSubscriptionInput!) {
+    radicalCancelSubscription(input: $input) {
       success
       message
-      subscription {
-        ...SubscriptionFields
-      }
     }
   }
 `;
 
-export const RESUME_SUBSCRIPTION = gql`
-  ${SUBSCRIPTION_FIELDS}
-  mutation ResumeSubscription($subscriptionId: ID!) {
-    resumeSubscription(subscriptionId: $subscriptionId) {
+/** Anula una Renewal que aún no ha empezado. */
+export const ANNUL_SCHEDULED_PERIOD = gql`
+  mutation AnnulScheduledPeriod($subscriptionId: ID!) {
+    annulScheduledPeriod(subscriptionId: $subscriptionId) {
       success
       message
-      subscription {
-        ...SubscriptionFields
-      }
     }
   }
 `;
 
-export const FORCE_RENEWAL = gql`
-  ${SUBSCRIPTION_FIELDS}
-  mutation ForceRenewal($subscriptionId: ID!) {
-    forceRenewal(subscriptionId: $subscriptionId) {
+export const UNDO_SUBSCRIPTION_CANCELLATION = gql`
+  mutation UndoSubscriptionCancellation($subscriptionId: ID!) {
+    undoSubscriptionCancellation(subscriptionId: $subscriptionId) {
       success
       message
-      subscription {
-        ...SubscriptionFields
-      }
-    }
-  }
-`;
-
-export const EXTEND_SUBSCRIPTION_PERIOD = gql`
-  ${SUBSCRIPTION_FIELDS}
-  mutation ExtendSubscriptionPeriod($subscriptionId: ID!, $days: Int!, $reason: String!) {
-    extendSubscriptionPeriod(subscriptionId: $subscriptionId, days: $days, reason: $reason) {
-      success
-      message
-      subscription {
-        ...SubscriptionFields
-      }
     }
   }
 `;

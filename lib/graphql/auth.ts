@@ -17,6 +17,7 @@ export const ME = gql`
         isActive
         isBlocked
         activeCompanyId
+        permissions
         pictureUrl {
           id
           url

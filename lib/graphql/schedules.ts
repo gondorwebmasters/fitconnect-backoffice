@@ -136,6 +136,21 @@ export const GET_USER_SCHEDULES = gql`
   }
 `;
 
+/** Las próximas clases del miembro con quién está inscrito: en lista de espera no cuenta. */
+export const GET_UPCOMING_REGISTRATIONS = gql`
+  query GetUpcomingRegistrations($userId: ID!) {
+    getUserSchedules(userId: $userId, past: false) {
+      success
+      schedules {
+        id
+        users {
+          id
+        }
+      }
+    }
+  }
+`;
+
 export const CREATE_SCHEDULE = gql`
   mutation CreateSchedule($schedule: CreateScheduleInput!) {
     createSchedule(schedule: $schedule) {
